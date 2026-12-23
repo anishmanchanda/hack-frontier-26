@@ -1,0 +1,61 @@
+# Unheard
+
+**Who can't hear your alarm?** Pick or upload a beep, describe the room, and see which of 709 people with hearing measured by the CDC could not detect it. Listen as one of them, then search for a tone at the same dBA that reaches more people and download it.
+
+Entry for FRONTIER//26, SHIP track.
+
+At the starting settings (4000 Hz kitchen timer, 65 dBA at 1 m, 5 m away, one closed door, 35 dBA background):
+
+| | Under 20 | 20–39 | 40–69 | 70 and over |
+|---|---|---|---|---|
+| Miss the timer | 1 of 158 | 3 of 98 | 14 of 161 | **208 of 292** |
+
+The best replacement tried, a 500 Hz square wave at the same dBA, is missed by **27 of 292** people aged 70 and over. If only a small buzzer fits (2000 Hz and up), the best is missed by 99 of 292. These are model estimates for the people in this sample, not for all Americans.
+
+## Run it
+
+Needs Node 22.18 or newer. Tests also need Python 3.12 or newer and Chrome.
+
+```sh
+./run.sh              # http://localhost:8000, or PORT=9000 ./run.sh
+./test.sh             # installs what it needs in this folder, runs every test
+```
+
+The first run downloads packages; after that `run.sh` works offline. There is no server code, account, API key or AI model at run time. Audio you upload stays in the browser. `npm run build` writes a static site to `dist/` that any static host can serve.
+
+`./test.sh` always drives the whole page in a simulated browser (jsdom), then repeats it in a real one. If no real browser can start, it says so and still passes; `REQUIRE_BROWSER=1 ./test.sh` makes that a failure.
+
+## Check the figures
+
+```sh
+node scripts/results.ts                    # the app's engine, writes public/app-results.json and the WAV files
+.venv/bin/python scripts/check_claim.py    # separate numpy version, reads the raw table and the WAVs
+```
+
+The Python program shares no code with the app; both follow [SPEC.md](SPEC.md). All 60 figures match. It also picks a tone using a random half of the 70+ group and scores it on the other half, 200 times: the share missing the timer fell by 62 points on average and by at least 54.
+
+## The data, and its limits
+
+- **Real people, small sample.** CDC's site was not reachable during the build, so the audiograms come from the `nhanes-helpy` 1.0.0 package on PyPI, which holds 100 examination rows per NHANES cycle copied from the CDC files. `scripts/extract_from_packages.py` rebuilds `data/nhanes_extract.csv` and checks the download hashes.
+- **Not representative.** The rows appear to favour people who completed most exams, so the oldest group is probably healthier than average. No survey weights are applied.
+- **Age groups are inferred for most people.** The rows have no age, but each cycle offered audiometry, and certain other exams, only to certain ages. 188 people whose group could not be proved are left out. The 70+ marker agrees with all 40 known 2017–2018 ages it could be checked against. Known ages supply 53 of the under-20s. The 20–39 group is mostly people under 35.
+- 9 more people are left out because a frequency is missing in both ears.
+- **Use the full CDC files:** run `.venv/bin/python scripts/build_from_cdc.py`, then `./test.sh`. This gives exact ages and survey weights. It has been tested only on made-up transport files, not on the real CDC downloads. The figures in this README would then need updating.
+
+## Limits of the model
+
+- A screening estimate. Not a safety certification, medical test or advice to change a life-safety alarm.
+- Estimates whether an awake, attentive person could detect a sound, not whether they would wake, notice or understand it.
+- Door loss, sample loudness, background noise and the 4 dB drop per doubling of distance are planning assumptions without a cited source. All can be changed on the page.
+- Only 500–8000 Hz. The winning tone often sits at 500 Hz, the edge of what was tested, so a lower one might do better or worse.
+- Matching dBA does not mean a given speaker can produce both sounds equally well.
+- The listening simulation lowers each frequency by the person's hearing loss. Real hearing loss also distorts sound.
+- Nobody has tried this in a user study, and no real product was measured.
+
+## Credits and disclosures
+
+- **Built with AI:** Claude, through Claude Code, wrote most of the code and text.
+- **Data:** CDC/NCHS NHANES audiometry, 1999–2012 and 2015–2020 (public domain; no CDC endorsement). Extract from [nhanes-helpy](https://pypi.org/project/nhanes-helpy/) by Christopher Hereau, CC BY 4.0, reshaped. Ages checked with [nhanes](https://pypi.org/project/nhanes/), MIT.
+- **Method:** ISO 226 / ISO 389-7 thresholds of hearing (values cross-checked against the table in the MIT-licensed pyclarity package), IEC 61672 A-weighting, Glasberg & Moore (1990) auditory filters, Wilson intervals.
+- **Software:** React, Vite, TypeScript, Vitest, Testing Library, jsdom, Playwright, numpy, pandas, pyreadstat, pytest. Font: Atkinson Hyperlegible, SIL Open Font License.
+- **Sounds:** all samples are generated by `src/engine.ts`.

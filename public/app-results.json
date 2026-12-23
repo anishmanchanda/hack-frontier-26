@@ -1,0 +1,477 @@
+[
+ {
+  "id": "timer",
+  "name": "Kitchen timer",
+  "file": "timer.wav",
+  "scene": {
+   "level": 65,
+   "distance": 5,
+   "perDoubling": 4,
+   "doors": 1,
+   "doorLoss": [
+    17,
+    18,
+    19,
+    21,
+    23
+   ],
+   "noise": 35
+  },
+  "groups": {
+   "Under 20": {
+    "n": 158,
+    "missed": 1,
+    "share": 0.006329113924050633
+   },
+   "20-39": {
+    "n": 98,
+    "missed": 3,
+    "share": 0.030612244897959183
+   },
+   "40-69": {
+    "n": 161,
+    "missed": 14,
+    "share": 0.08695652173913043
+   },
+   "70 and over": {
+    "n": 292,
+    "missed": 208,
+    "share": 0.7123287671232876
+   }
+  },
+  "fix": {
+   "name": "500 Hz square wave",
+   "file": "timer-fix.wav",
+   "improves": true,
+   "groups": {
+    "Under 20": {
+     "n": 158,
+     "missed": 1,
+     "share": 0.006329113924050633
+    },
+    "20-39": {
+     "n": 98,
+     "missed": 0,
+     "share": 0
+    },
+    "40-69": {
+     "n": 161,
+     "missed": 0,
+     "share": 0
+    },
+    "70 and over": {
+     "n": 292,
+     "missed": 27,
+     "share": 0.09246575342465753
+    }
+   }
+  },
+  "smallFix": {
+   "name": "2000 Hz square wave",
+   "file": "timer-fix-small.wav",
+   "improves": true,
+   "groups": {
+    "Under 20": {
+     "n": 158,
+     "missed": 1,
+     "share": 0.006329113924050633
+    },
+    "20-39": {
+     "n": 98,
+     "missed": 0,
+     "share": 0
+    },
+    "40-69": {
+     "n": 161,
+     "missed": 3,
+     "share": 0.018633540372670808
+    },
+    "70 and over": {
+     "n": 292,
+     "missed": 99,
+     "share": 0.339041095890411
+    }
+   }
+  }
+ },
+ {
+  "id": "alarm",
+  "name": "Smoke alarm",
+  "file": "alarm.wav",
+  "scene": {
+   "level": 91,
+   "distance": 10,
+   "perDoubling": 4,
+   "doors": 2,
+   "doorLoss": [
+    17,
+    18,
+    19,
+    21,
+    23
+   ],
+   "noise": 35
+  },
+  "groups": {
+   "Under 20": {
+    "n": 158,
+    "missed": 1,
+    "share": 0.006329113924050633
+   },
+   "20-39": {
+    "n": 98,
+    "missed": 0,
+    "share": 0
+   },
+   "40-69": {
+    "n": 161,
+    "missed": 6,
+    "share": 0.037267080745341616
+   },
+   "70 and over": {
+    "n": 292,
+    "missed": 140,
+    "share": 0.4794520547945205
+   }
+  },
+  "fix": {
+   "name": "500 Hz square wave",
+   "file": "alarm-fix.wav",
+   "improves": true,
+   "groups": {
+    "Under 20": {
+     "n": 158,
+     "missed": 1,
+     "share": 0.006329113924050633
+    },
+    "20-39": {
+     "n": 98,
+     "missed": 0,
+     "share": 0
+    },
+    "40-69": {
+     "n": 161,
+     "missed": 0,
+     "share": 0
+    },
+    "70 and over": {
+     "n": 292,
+     "missed": 20,
+     "share": 0.0684931506849315
+    }
+   }
+  },
+  "smallFix": {
+   "name": "2000 Hz and 3000 Hz together",
+   "file": "alarm-fix-small.wav",
+   "improves": true,
+   "groups": {
+    "Under 20": {
+     "n": 158,
+     "missed": 1,
+     "share": 0.006329113924050633
+    },
+    "20-39": {
+     "n": 98,
+     "missed": 0,
+     "share": 0
+    },
+    "40-69": {
+     "n": 161,
+     "missed": 4,
+     "share": 0.024844720496894408
+    },
+    "70 and over": {
+     "n": 292,
+     "missed": 96,
+     "share": 0.3287671232876712
+    }
+   }
+  }
+ },
+ {
+  "id": "pump",
+  "name": "Medical device",
+  "file": "pump.wav",
+  "scene": {
+   "level": 60,
+   "distance": 5,
+   "perDoubling": 4,
+   "doors": 1,
+   "doorLoss": [
+    17,
+    18,
+    19,
+    21,
+    23
+   ],
+   "noise": 35
+  },
+  "groups": {
+   "Under 20": {
+    "n": 158,
+    "missed": 1,
+    "share": 0.006329113924050633
+   },
+   "20-39": {
+    "n": 98,
+    "missed": 0,
+    "share": 0
+   },
+   "40-69": {
+    "n": 161,
+    "missed": 8,
+    "share": 0.049689440993788817
+   },
+   "70 and over": {
+    "n": 292,
+    "missed": 174,
+    "share": 0.5958904109589042
+   }
+  },
+  "fix": {
+   "name": "500 Hz square wave",
+   "file": "pump-fix.wav",
+   "improves": true,
+   "groups": {
+    "Under 20": {
+     "n": 158,
+     "missed": 1,
+     "share": 0.006329113924050633
+    },
+    "20-39": {
+     "n": 98,
+     "missed": 0,
+     "share": 0
+    },
+    "40-69": {
+     "n": 161,
+     "missed": 2,
+     "share": 0.012422360248447204
+    },
+    "70 and over": {
+     "n": 292,
+     "missed": 41,
+     "share": 0.1404109589041096
+    }
+   }
+  },
+  "smallFix": {
+   "name": "2000 Hz pure tone",
+   "file": "pump-fix-small.wav",
+   "improves": true,
+   "groups": {
+    "Under 20": {
+     "n": 158,
+     "missed": 1,
+     "share": 0.006329113924050633
+    },
+    "20-39": {
+     "n": 98,
+     "missed": 0,
+     "share": 0
+    },
+    "40-69": {
+     "n": 161,
+     "missed": 7,
+     "share": 0.043478260869565216
+    },
+    "70 and over": {
+     "n": 292,
+     "missed": 141,
+     "share": 0.4828767123287671
+    }
+   }
+  }
+ },
+ {
+  "id": "washer",
+  "name": "Washing machine",
+  "file": "washer.wav",
+  "scene": {
+   "level": 60,
+   "distance": 5,
+   "perDoubling": 4,
+   "doors": 1,
+   "doorLoss": [
+    17,
+    18,
+    19,
+    21,
+    23
+   ],
+   "noise": 35
+  },
+  "groups": {
+   "Under 20": {
+    "n": 158,
+    "missed": 1,
+    "share": 0.006329113924050633
+   },
+   "20-39": {
+    "n": 98,
+    "missed": 0,
+    "share": 0
+   },
+   "40-69": {
+    "n": 161,
+    "missed": 6,
+    "share": 0.037267080745341616
+   },
+   "70 and over": {
+    "n": 292,
+    "missed": 155,
+    "share": 0.5308219178082192
+   }
+  },
+  "fix": {
+   "name": "500 Hz square wave",
+   "file": "washer-fix.wav",
+   "improves": true,
+   "groups": {
+    "Under 20": {
+     "n": 158,
+     "missed": 1,
+     "share": 0.006329113924050633
+    },
+    "20-39": {
+     "n": 98,
+     "missed": 0,
+     "share": 0
+    },
+    "40-69": {
+     "n": 161,
+     "missed": 2,
+     "share": 0.012422360248447204
+    },
+    "70 and over": {
+     "n": 292,
+     "missed": 41,
+     "share": 0.1404109589041096
+    }
+   }
+  },
+  "smallFix": {
+   "name": "2000 Hz pure tone",
+   "file": "washer-fix-small.wav",
+   "improves": true,
+   "groups": {
+    "Under 20": {
+     "n": 158,
+     "missed": 1,
+     "share": 0.006329113924050633
+    },
+    "20-39": {
+     "n": 98,
+     "missed": 0,
+     "share": 0
+    },
+    "40-69": {
+     "n": 161,
+     "missed": 7,
+     "share": 0.043478260869565216
+    },
+    "70 and over": {
+     "n": 292,
+     "missed": 141,
+     "share": 0.4828767123287671
+    }
+   }
+  }
+ },
+ {
+  "id": "square",
+  "name": "Low square wave",
+  "file": "square.wav",
+  "scene": {
+   "level": 91,
+   "distance": 10,
+   "perDoubling": 4,
+   "doors": 2,
+   "doorLoss": [
+    17,
+    18,
+    19,
+    21,
+    23
+   ],
+   "noise": 35
+  },
+  "groups": {
+   "Under 20": {
+    "n": 158,
+    "missed": 1,
+    "share": 0.006329113924050633
+   },
+   "20-39": {
+    "n": 98,
+    "missed": 0,
+    "share": 0
+   },
+   "40-69": {
+    "n": 161,
+    "missed": 0,
+    "share": 0
+   },
+   "70 and over": {
+    "n": 292,
+    "missed": 22,
+    "share": 0.07534246575342465
+   }
+  },
+  "fix": {
+   "name": "500 Hz square wave",
+   "file": "square-fix.wav",
+   "improves": true,
+   "groups": {
+    "Under 20": {
+     "n": 158,
+     "missed": 1,
+     "share": 0.006329113924050633
+    },
+    "20-39": {
+     "n": 98,
+     "missed": 0,
+     "share": 0
+    },
+    "40-69": {
+     "n": 161,
+     "missed": 0,
+     "share": 0
+    },
+    "70 and over": {
+     "n": 292,
+     "missed": 20,
+     "share": 0.0684931506849315
+    }
+   }
+  },
+  "smallFix": {
+   "name": "2000 Hz and 3000 Hz together",
+   "file": "square-fix-small.wav",
+   "improves": false,
+   "groups": {
+    "Under 20": {
+     "n": 158,
+     "missed": 1,
+     "share": 0.006329113924050633
+    },
+    "20-39": {
+     "n": 98,
+     "missed": 0,
+     "share": 0
+    },
+    "40-69": {
+     "n": 161,
+     "missed": 4,
+     "share": 0.024844720496894408
+    },
+    "70 and over": {
+     "n": 292,
+     "missed": 96,
+     "share": 0.3287671232876712
+    }
+   }
+  }
+ }
+]

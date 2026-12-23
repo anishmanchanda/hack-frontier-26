@@ -1,0 +1,67 @@
+import csv, json, sys
+from pathlib import Path
+import numpy as np, pandas as pd, pyreadstat, pytest
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts"))
+import build_from_cdc, build_people, check_claim, extract_from_packages as ex
+
+
+def test_missing_and_no_response_codes():
+    row = {f"{e}{h}": "10" for e in "RL" for h in (500, 1000, 1001, 2000, 3000, 4000, 6000, 8000)}
+    assert build_people.better_ear({**row, "R4000": "666"})[4] == 10
+    assert build_people.better_ear({**row, "R4000": "666", "L4000": "888"})[4] == 120
+    assert build_people.better_ear({**row, "R4000": "888", "L4000": ""}) is None
+    assert build_people.better_ear({**row, "R1000": "888", "L1000": "", "R1001": "25", "L1001": "30"})[1] == 25
+
+
+def test_bundled_json_matches_table():
+    d = json.loads((ROOT / "public/people.json").read_text())
+    t, g, w = check_claim.load_people(ROOT / "data" / ("nhanes_full.csv" if d["full"] else "nhanes_extract.csv"))
+    assert np.array_equal(t, np.array([p["t"] for p in d["people"]]))
+    assert [build_people.GROUPS[p["g"]] for p in d["people"]] == list(g)
+
+
+def test_extract_has_no_impossible_values():
+    for r in csv.DictReader(open(ROOT / "data/nhanes_extract.csv")):
+        for k, v in r.items():
+            if k[0] in "RL" and k[1:].isdigit() and v: assert -10 <= int(v) <= 120 or v in ("666", "888")
+
+
+def test_age_rule():
+    assert ex.group_for("2005-2006", {"VIXNC1": "1"})[0] == "70 and over"
+    assert ex.group_for("2005-2006", {})[0] is None
+    assert ex.group_for("2007-2008", {})[0] == "Under 20"
+    assert ex.group_for("2011-2012", {"OHDPDSTS": "1"})[0] is None  # 30+ does not settle 20-39 or 40-69
+    assert ex.group_for("1999-2000", {"LEAARM": "1", "OHX02SE": "1"}) == (None, "conflict")
+    assert ex.clean("5.397605346934028e-79") == "0"
+
+
+def test_known_ages_agree_with_group():
+    n = 0
+    for r in csv.DictReader(open(ROOT / "data/nhanes_extract.csv")):
+        if r["known_age"]:
+            n += 1; assert build_from_cdc.group(int(r["known_age"])) == r["group"]
+    assert n > 50
+
+
+def test_hand_calculation(tmp_path):
+    """1000 Hz tone, 60 dBA at 1 m, 4 m away outdoors: 60 - 12 = 48 dB. A 45 dB HL person needs 45 + 2.4 = 47.4."""
+    fs = 44100; x = np.sin(2 * np.pi * 1000 * np.arange(fs) / fs)
+    import wave
+    with wave.open(str(tmp_path / "a.wav"), "wb") as w:
+        w.setparams((1, 2, fs, 0, "NONE", "")); w.writeframes((x * 16000).astype("<i2").tobytes())
+    s = {"level": 60, "distance": 4, "perDoubling": 6, "doors": 0, "doorLoss": [0] * 5, "noise": 0}
+    m = check_claim.margins(np.array([[45.0] * 7, [50.0] * 7]), tmp_path / "a.wav", s)
+    assert m == pytest.approx([0.6, -4.4], abs=0.1)
+
+
+def test_full_cdc_pipeline_on_made_up_transport_files(tmp_path):
+    codes = [c for c, _ in build_from_cdc.CODES]
+    aux = pd.DataFrame({"SEQN": [1., 2., 3., 4.], **{f"AUXU{c}{e}": [10., 0., 666., np.nan] for c in codes for e in "RL"}})
+    demo = pd.DataFrame({"SEQN": [1., 2., 3., 4.], "RIDAGEYR": [15., 45., 80., 75.], "WTMEC2YR": [100., 200., 300., 400.]})
+    pyreadstat.write_xport(aux, str(tmp_path / "AUX_J.xpt"), file_format_version=5)
+    pyreadstat.write_xport(demo, str(tmp_path / "DEMO_J.xpt"), file_format_version=5)
+    out = tmp_path / "nhanes_full.csv"
+    build_from_cdc.main(tmp_path, out, {"2017-2018": build_from_cdc.CYCLES["2017-2018"]})
+    d = build_people.build(out)
+    assert d["full"] and [(p["g"], p["w"], p["t"][0]) for p in d["people"]] == [(0, 100.0, 10), (3, 300.0, 120)]

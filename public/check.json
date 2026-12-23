@@ -1,0 +1,491 @@
+{
+ "rows": [
+  {
+   "sound": "Kitchen timer",
+   "group": "Under 20",
+   "n": 158,
+   "app": 1,
+   "python": 1,
+   "same": true
+  },
+  {
+   "sound": "Kitchen timer",
+   "group": "20-39",
+   "n": 98,
+   "app": 3,
+   "python": 3,
+   "same": true
+  },
+  {
+   "sound": "Kitchen timer",
+   "group": "40-69",
+   "n": 161,
+   "app": 14,
+   "python": 14,
+   "same": true
+  },
+  {
+   "sound": "Kitchen timer",
+   "group": "70 and over",
+   "n": 292,
+   "app": 208,
+   "python": 208,
+   "same": true
+  },
+  {
+   "sound": "Kitchen timer, replaced",
+   "group": "Under 20",
+   "n": 158,
+   "app": 1,
+   "python": 1,
+   "same": true
+  },
+  {
+   "sound": "Kitchen timer, replaced",
+   "group": "20-39",
+   "n": 98,
+   "app": 0,
+   "python": 0,
+   "same": true
+  },
+  {
+   "sound": "Kitchen timer, replaced",
+   "group": "40-69",
+   "n": 161,
+   "app": 0,
+   "python": 0,
+   "same": true
+  },
+  {
+   "sound": "Kitchen timer, replaced",
+   "group": "70 and over",
+   "n": 292,
+   "app": 27,
+   "python": 27,
+   "same": true
+  },
+  {
+   "sound": "Kitchen timer, replaced (small buzzer)",
+   "group": "Under 20",
+   "n": 158,
+   "app": 1,
+   "python": 1,
+   "same": true
+  },
+  {
+   "sound": "Kitchen timer, replaced (small buzzer)",
+   "group": "20-39",
+   "n": 98,
+   "app": 0,
+   "python": 0,
+   "same": true
+  },
+  {
+   "sound": "Kitchen timer, replaced (small buzzer)",
+   "group": "40-69",
+   "n": 161,
+   "app": 3,
+   "python": 3,
+   "same": true
+  },
+  {
+   "sound": "Kitchen timer, replaced (small buzzer)",
+   "group": "70 and over",
+   "n": 292,
+   "app": 99,
+   "python": 99,
+   "same": true
+  },
+  {
+   "sound": "Smoke alarm",
+   "group": "Under 20",
+   "n": 158,
+   "app": 1,
+   "python": 1,
+   "same": true
+  },
+  {
+   "sound": "Smoke alarm",
+   "group": "20-39",
+   "n": 98,
+   "app": 0,
+   "python": 0,
+   "same": true
+  },
+  {
+   "sound": "Smoke alarm",
+   "group": "40-69",
+   "n": 161,
+   "app": 6,
+   "python": 6,
+   "same": true
+  },
+  {
+   "sound": "Smoke alarm",
+   "group": "70 and over",
+   "n": 292,
+   "app": 140,
+   "python": 140,
+   "same": true
+  },
+  {
+   "sound": "Smoke alarm, replaced",
+   "group": "Under 20",
+   "n": 158,
+   "app": 1,
+   "python": 1,
+   "same": true
+  },
+  {
+   "sound": "Smoke alarm, replaced",
+   "group": "20-39",
+   "n": 98,
+   "app": 0,
+   "python": 0,
+   "same": true
+  },
+  {
+   "sound": "Smoke alarm, replaced",
+   "group": "40-69",
+   "n": 161,
+   "app": 0,
+   "python": 0,
+   "same": true
+  },
+  {
+   "sound": "Smoke alarm, replaced",
+   "group": "70 and over",
+   "n": 292,
+   "app": 20,
+   "python": 20,
+   "same": true
+  },
+  {
+   "sound": "Smoke alarm, replaced (small buzzer)",
+   "group": "Under 20",
+   "n": 158,
+   "app": 1,
+   "python": 1,
+   "same": true
+  },
+  {
+   "sound": "Smoke alarm, replaced (small buzzer)",
+   "group": "20-39",
+   "n": 98,
+   "app": 0,
+   "python": 0,
+   "same": true
+  },
+  {
+   "sound": "Smoke alarm, replaced (small buzzer)",
+   "group": "40-69",
+   "n": 161,
+   "app": 4,
+   "python": 4,
+   "same": true
+  },
+  {
+   "sound": "Smoke alarm, replaced (small buzzer)",
+   "group": "70 and over",
+   "n": 292,
+   "app": 96,
+   "python": 96,
+   "same": true
+  },
+  {
+   "sound": "Medical device",
+   "group": "Under 20",
+   "n": 158,
+   "app": 1,
+   "python": 1,
+   "same": true
+  },
+  {
+   "sound": "Medical device",
+   "group": "20-39",
+   "n": 98,
+   "app": 0,
+   "python": 0,
+   "same": true
+  },
+  {
+   "sound": "Medical device",
+   "group": "40-69",
+   "n": 161,
+   "app": 8,
+   "python": 8,
+   "same": true
+  },
+  {
+   "sound": "Medical device",
+   "group": "70 and over",
+   "n": 292,
+   "app": 174,
+   "python": 174,
+   "same": true
+  },
+  {
+   "sound": "Medical device, replaced",
+   "group": "Under 20",
+   "n": 158,
+   "app": 1,
+   "python": 1,
+   "same": true
+  },
+  {
+   "sound": "Medical device, replaced",
+   "group": "20-39",
+   "n": 98,
+   "app": 0,
+   "python": 0,
+   "same": true
+  },
+  {
+   "sound": "Medical device, replaced",
+   "group": "40-69",
+   "n": 161,
+   "app": 2,
+   "python": 2,
+   "same": true
+  },
+  {
+   "sound": "Medical device, replaced",
+   "group": "70 and over",
+   "n": 292,
+   "app": 41,
+   "python": 41,
+   "same": true
+  },
+  {
+   "sound": "Medical device, replaced (small buzzer)",
+   "group": "Under 20",
+   "n": 158,
+   "app": 1,
+   "python": 1,
+   "same": true
+  },
+  {
+   "sound": "Medical device, replaced (small buzzer)",
+   "group": "20-39",
+   "n": 98,
+   "app": 0,
+   "python": 0,
+   "same": true
+  },
+  {
+   "sound": "Medical device, replaced (small buzzer)",
+   "group": "40-69",
+   "n": 161,
+   "app": 7,
+   "python": 7,
+   "same": true
+  },
+  {
+   "sound": "Medical device, replaced (small buzzer)",
+   "group": "70 and over",
+   "n": 292,
+   "app": 141,
+   "python": 141,
+   "same": true
+  },
+  {
+   "sound": "Washing machine",
+   "group": "Under 20",
+   "n": 158,
+   "app": 1,
+   "python": 1,
+   "same": true
+  },
+  {
+   "sound": "Washing machine",
+   "group": "20-39",
+   "n": 98,
+   "app": 0,
+   "python": 0,
+   "same": true
+  },
+  {
+   "sound": "Washing machine",
+   "group": "40-69",
+   "n": 161,
+   "app": 6,
+   "python": 6,
+   "same": true
+  },
+  {
+   "sound": "Washing machine",
+   "group": "70 and over",
+   "n": 292,
+   "app": 155,
+   "python": 155,
+   "same": true
+  },
+  {
+   "sound": "Washing machine, replaced",
+   "group": "Under 20",
+   "n": 158,
+   "app": 1,
+   "python": 1,
+   "same": true
+  },
+  {
+   "sound": "Washing machine, replaced",
+   "group": "20-39",
+   "n": 98,
+   "app": 0,
+   "python": 0,
+   "same": true
+  },
+  {
+   "sound": "Washing machine, replaced",
+   "group": "40-69",
+   "n": 161,
+   "app": 2,
+   "python": 2,
+   "same": true
+  },
+  {
+   "sound": "Washing machine, replaced",
+   "group": "70 and over",
+   "n": 292,
+   "app": 41,
+   "python": 41,
+   "same": true
+  },
+  {
+   "sound": "Washing machine, replaced (small buzzer)",
+   "group": "Under 20",
+   "n": 158,
+   "app": 1,
+   "python": 1,
+   "same": true
+  },
+  {
+   "sound": "Washing machine, replaced (small buzzer)",
+   "group": "20-39",
+   "n": 98,
+   "app": 0,
+   "python": 0,
+   "same": true
+  },
+  {
+   "sound": "Washing machine, replaced (small buzzer)",
+   "group": "40-69",
+   "n": 161,
+   "app": 7,
+   "python": 7,
+   "same": true
+  },
+  {
+   "sound": "Washing machine, replaced (small buzzer)",
+   "group": "70 and over",
+   "n": 292,
+   "app": 141,
+   "python": 141,
+   "same": true
+  },
+  {
+   "sound": "Low square wave",
+   "group": "Under 20",
+   "n": 158,
+   "app": 1,
+   "python": 1,
+   "same": true
+  },
+  {
+   "sound": "Low square wave",
+   "group": "20-39",
+   "n": 98,
+   "app": 0,
+   "python": 0,
+   "same": true
+  },
+  {
+   "sound": "Low square wave",
+   "group": "40-69",
+   "n": 161,
+   "app": 0,
+   "python": 0,
+   "same": true
+  },
+  {
+   "sound": "Low square wave",
+   "group": "70 and over",
+   "n": 292,
+   "app": 22,
+   "python": 22,
+   "same": true
+  },
+  {
+   "sound": "Low square wave, replaced",
+   "group": "Under 20",
+   "n": 158,
+   "app": 1,
+   "python": 1,
+   "same": true
+  },
+  {
+   "sound": "Low square wave, replaced",
+   "group": "20-39",
+   "n": 98,
+   "app": 0,
+   "python": 0,
+   "same": true
+  },
+  {
+   "sound": "Low square wave, replaced",
+   "group": "40-69",
+   "n": 161,
+   "app": 0,
+   "python": 0,
+   "same": true
+  },
+  {
+   "sound": "Low square wave, replaced",
+   "group": "70 and over",
+   "n": 292,
+   "app": 20,
+   "python": 20,
+   "same": true
+  },
+  {
+   "sound": "Low square wave, replaced (small buzzer)",
+   "group": "Under 20",
+   "n": 158,
+   "app": 1,
+   "python": 1,
+   "same": true
+  },
+  {
+   "sound": "Low square wave, replaced (small buzzer)",
+   "group": "20-39",
+   "n": 98,
+   "app": 0,
+   "python": 0,
+   "same": true
+  },
+  {
+   "sound": "Low square wave, replaced (small buzzer)",
+   "group": "40-69",
+   "n": 161,
+   "app": 4,
+   "python": 4,
+   "same": true
+  },
+  {
+   "sound": "Low square wave, replaced (small buzzer)",
+   "group": "70 and over",
+   "n": 292,
+   "app": 96,
+   "python": 96,
+   "same": true
+  }
+ ],
+ "holdout": {
+  "sound": "Kitchen timer",
+  "gain": 0.6189726027397261,
+  "worst": 0.5479452054794521,
+  "optimism": 0.0013698630136986295,
+  "splits": 200
+ }
+}

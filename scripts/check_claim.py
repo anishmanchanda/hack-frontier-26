@@ -1,0 +1,132 @@
+"""Recompute the app's figures without using any of its code.
+
+Reads the audiogram table and the WAV files, follows SPEC.md with numpy, and compares every
+count with public/app-results.json. Also asks whether the fix survives on people it was not
+chosen on. Exits non-zero on any mismatch. Writes public/check.json for the page.
+"""
+import csv, json, sys, wave
+from pathlib import Path
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+HZ = np.array([500, 1000, 2000, 3000, 4000, 6000, 8000.0])
+ISO_F = np.array([400, 500, 630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000, 5000, 6300, 8000.0])
+ISO_DB = np.array([6.2, 4.4, 3.0, 2.2, 2.4, 3.5, 1.7, -1.3, -4.2, -6.0, -5.4, -1.5, 6.0, 12.6])
+DOOR_HZ = np.array([500, 1000, 2000, 4000, 8000.0])
+
+
+def loginterp(f, xs, ys): return np.interp(np.log(f), np.log(xs), ys)
+def cam(f): return 21.4 * np.log10(0.00437 * np.asarray(f) + 1)
+
+
+def a_gain(f):
+    f = np.asarray(f, float); s = f**2
+    r = 12194**2 * s**2 / ((s + 20.6**2) * np.sqrt((s + 107.7**2) * (s + 737.9**2)) * (s + 12194**2))
+    return r**2 * 10**0.2
+
+
+def load_people(path):
+    rows = list(csv.DictReader(open(path)))
+    def col(name): return np.array([float(r[name]) if r[name] else np.nan for r in rows])
+    best = []
+    for hz in HZ.astype(int):
+        ears = []
+        for e in "RL":
+            v = col(f"{e}{hz}"); v[v == 888] = np.nan
+            if hz == 1000:
+                again = col(f"{e}1001"); again[again == 888] = np.nan
+                v = np.where(np.isnan(v), again, v)
+            v[v == 666] = 120
+            ears.append(v)
+        best.append(np.fmin(*ears))
+    t = np.array(best).T
+    ok = ~np.isnan(t).any(axis=1)
+    g = np.array([r["group"] for r in rows])[ok]
+    w = np.array([float(r.get("weight") or 1) for r in rows])[ok]
+    return t[ok], g, np.round(w, 2)
+
+
+def spectrum(path):
+    with wave.open(str(path)) as f:
+        fs = f.getframerate(); x = np.frombuffer(f.readframes(f.getnframes()), "<i2") / 32768
+    n = 2 ** int(np.ceil(np.log2(0.15 * fs)))
+    if len(x) < n: x = np.pad(x, (0, n - len(x)))
+    win = 0.5 - 0.5 * np.cos(2 * np.pi * np.arange(n) / n)
+    frames = np.stack([x[i:i + n] * win for i in range(0, len(x) - n + 1, n // 2)])
+    p = np.abs(np.fft.rfft(frames, axis=1)[:, :n // 2])**2; p[:, 0] = 0
+    e = p.sum(axis=1)
+    p = p[e >= e.max() / 10].sum(axis=0)
+    f = np.arange(n // 2) * fs / n
+    keep = (f >= 20) & (f <= 20000)
+    p = p / (p[keep] * a_gain(f[keep])).sum()
+    fc, lv = [], []
+    for c in np.arange(cam(500), cam(8000) + 1e-9, 0.25):
+        i = np.abs(cam(f) - c) <= 0.5
+        if p[i].sum() > 1e-8:
+            fc.append(np.clip((p[i] * f[i]).sum() / p[i].sum(), 500, 8000)); lv.append(10 * np.log10(p[i].sum()))
+    return np.array(fc), np.array(lv)
+
+
+def margins(t, wav, s):
+    f, lv = spectrum(wav)
+    at_ear = lv + s["level"] - s["perDoubling"] * np.log2(s["distance"]) - s["doors"] * loginterp(f, DOOR_HZ, s["doorLoss"])
+    lf = np.linspace(np.log(20), np.log(20000), 20001)
+    pink_a = np.trapezoid(a_gain(np.exp(lf)), lf)
+    noise = s["noise"] - 10 * np.log10(pink_a) + 10 * np.log10(24.7 * (0.00437 * f + 1) / f)
+    limit = np.array([loginterp(f, HZ, row) for row in t]) + loginterp(f, ISO_F, ISO_DB)
+    return (at_ear - np.maximum(limit, noise)).max(axis=1)
+
+
+def holdout(t, g, s, base, candidates, rounds=200):
+    """Pick the best tone on a random half of the 70+ group, score it on the other half."""
+    old = t[g == "70 and over"]
+    miss = np.array([margins(old, c, s) < 0 for c in candidates]); before = margins(old, base, s) < 0
+    rng, gain, optimism = np.random.default_rng(1), [], []
+    for _ in range(rounds):
+        i = rng.permutation(len(old)); a, b = i[:len(i) // 2], i[len(i) // 2:]
+        k = miss[:, a].mean(axis=1).argmin()
+        gain.append(before[b].mean() - miss[k, b].mean()); optimism.append(miss[k, b].mean() - miss[k, a].mean())
+    return float(np.mean(gain)), float(np.min(gain)), float(np.mean(optimism))
+
+
+def make_tones(folder):
+    """An independent tone maker for the hold-out test: sine and square, 500-4000 Hz."""
+    folder.mkdir(parents=True, exist_ok=True); fs = 44100; tm = np.arange(int(0.4 * fs)) / fs; out = []
+    for kind in ("sine", "square"):
+        for f in np.round(500 * 2 ** (np.arange(0, 19) / 6) / 10) * 10:
+            hs = [1] if kind == "sine" else [h for h in range(1, 40, 2) if h * f < 16000]
+            x = sum(np.sin(2 * np.pi * h * f * tm) / h for h in hs)
+            p = folder / f"{kind}-{int(f)}.wav"
+            with wave.open(str(p), "wb") as w:
+                w.setparams((1, 2, fs, 0, "NONE", "")); w.writeframes((x / np.abs(x).max() * 16000).astype("<i2").tobytes())
+            out.append(p)
+    return out
+
+
+def main():
+    full = ROOT / "data" / "nhanes_full.csv"
+    t, g, w = load_people(full if full.exists() else ROOT / "data" / "nhanes_extract.csv")
+    app = json.loads((ROOT / "public" / "app-results.json").read_text())
+    rows, bad = [], 0
+    for r in app:
+        for label, wav, theirs in [(r["name"], r["file"], r["groups"]), (r["name"] + ", replaced", r["fix"]["file"], r["fix"]["groups"]),
+                                   (r["name"] + ", replaced (small buzzer)", r["smallFix"]["file"], r["smallFix"]["groups"])]:
+            m = margins(t, ROOT / "public" / "samples" / wav, r["scene"])
+            for grp, a in theirs.items():
+                i = g == grp; mine = int((m[i] < 0).sum()); share = float(w[i][m[i] < 0].sum() / w[i].sum()) if i.any() else 0
+                same = mine == a["missed"] and int(i.sum()) == a["n"] and abs(share - a["share"]) < 1e-6
+                bad += not same
+                rows.append({"sound": label, "group": grp, "n": int(i.sum()), "app": a["missed"], "python": mine, "same": same})
+                if grp == "70 and over" or not same:
+                    print(f"{'ok ' if same else 'BAD'} {label:42} {grp}: app {a['missed']}/{a['n']}, python {mine}/{int(i.sum())}")
+    timer = app[0]
+    gain, worst, opt = holdout(t, g, timer["scene"], ROOT / "public" / "samples" / timer["file"], make_tones(ROOT / ".cache" / "tones"))
+    print(f"{len(rows) - bad} of {len(rows)} figures match")
+    print(f"Hold-out, {timer['name']}: tone chosen on half the 70+ group cuts the share missing by {gain:.1%} on the other half "
+          f"(smallest of 200 splits {worst:.1%}; optimism {opt:.1%})")
+    (ROOT / "public" / "check.json").write_text(json.dumps({"rows": rows, "holdout": {"sound": timer["name"], "gain": gain, "worst": worst, "optimism": opt, "splits": 200}}, indent=1))
+    sys.exit(1 if bad else 0)
+
+
+if __name__ == "__main__":
+    main()
