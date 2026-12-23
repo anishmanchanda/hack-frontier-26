@@ -16,260 +16,247 @@
  },
  "best": {
   "name": "560 Hz pure tone",
-  "missed": 36
+  "missed": 27
  },
  "sounds": [
   {
-   "name": "Bottle",
-   "peak": 500,
-   "lowShare": 0.988,
-   "sha256": "f25c241c230859db",
-   "missed": [
-    158,
-    98,
-    161,
-    292
-   ],
-   "n": [
-    158,
-    98,
-    161,
-    292
-   ]
-  },
-  {
    "name": "Glass",
    "peak": 3132,
-   "lowShare": 0.836,
+   "outside": 0.847,
    "sha256": "b337d8e01066c30d",
    "missed": [
     2,
     1,
     18,
-    220
+    163
    ],
    "n": [
-    158,
+    142,
     98,
     161,
-    292
+    220
    ]
   },
   {
    "name": "Funk",
    "peak": 1258,
-   "lowShare": 0.863,
+   "outside": 0.863,
    "sha256": "e80aff72e57ed223",
    "missed": [
     3,
     2,
     19,
-    179
+    130
    ],
    "n": [
-    158,
+    142,
     98,
     161,
-    292
+    220
    ]
   },
   {
    "name": "Blow",
-   "peak": 500,
-   "lowShare": 0.919,
+   "peak": 587,
+   "outside": 0.932,
    "sha256": "65a0c069511d5a01",
    "missed": [
     2,
     2,
-    5,
-    98
+    6,
+    82
    ],
    "n": [
-    158,
+    142,
     98,
     161,
-    292
+    220
    ]
   },
   {
-   "name": "Sosumi",
-   "peak": 782,
-   "lowShare": 0.002,
-   "sha256": "f005fdc5ac36488d",
+   "name": "Frog",
+   "peak": 540,
+   "outside": 0.6,
+   "sha256": "318a9af15546772b",
    "missed": [
     2,
-    1,
-    3,
-    61
+    2,
+    4,
+    54
    ],
    "n": [
-    158,
+    142,
     98,
     161,
-    292
+    220
    ]
   },
   {
    "name": "Hero",
    "peak": 641,
-   "lowShare": 0.569,
+   "outside": 0.569,
    "sha256": "93c4c6dab387914e",
    "missed": [
     2,
     1,
     4,
-    60
+    48
    ],
    "n": [
-    158,
+    142,
     98,
     161,
-    292
+    220
    ]
   },
   {
-   "name": "Purr",
-   "peak": 787,
-   "lowShare": 0.007,
-   "sha256": "3770ff805cf82b78",
+   "name": "Sosumi",
+   "peak": 782,
+   "outside": 0.002,
+   "sha256": "f005fdc5ac36488d",
    "missed": [
     2,
     1,
-    1,
-    54
+    3,
+    45
    ],
    "n": [
-    158,
+    142,
     98,
     161,
-    292
+    220
    ]
   },
   {
    "name": "Basso",
    "peak": 645,
-   "lowShare": 0.369,
+   "outside": 0.369,
    "sha256": "c41b33729b4d7f89",
    "missed": [
     2,
     1,
     2,
-    52
+    39
    ],
    "n": [
-    158,
+    142,
     98,
     161,
-    292
+    220
    ]
   },
   {
    "name": "Pop",
    "peak": 672,
-   "lowShare": 0.073,
+   "outside": 0.103,
    "sha256": "ab2ac3ffee11e4a6",
    "missed": [
     2,
     1,
     2,
-    52
+    39
    ],
    "n": [
-    158,
+    142,
     98,
     161,
-    292
+    220
+   ]
+  },
+  {
+   "name": "Purr",
+   "peak": 787,
+   "outside": 0.01,
+   "sha256": "3770ff805cf82b78",
+   "missed": [
+    2,
+    1,
+    1,
+    39
+   ],
+   "n": [
+    142,
+    98,
+    161,
+    220
    ]
   },
   {
    "name": "Morse",
    "peak": 650,
-   "lowShare": 0.079,
+   "outside": 0.081,
    "sha256": "a78478575060091d",
    "missed": [
     1,
     1,
     2,
-    45
+    33
    ],
    "n": [
-    158,
+    142,
     98,
     161,
-    292
+    220
    ]
   },
   {
    "name": "Submarine",
    "peak": 647,
-   "lowShare": 0.226,
+   "outside": 0.226,
    "sha256": "cbb01d8c8032f0be",
    "missed": [
     1,
     1,
     2,
-    45
+    33
    ],
    "n": [
-    158,
+    142,
     98,
     161,
-    292
-   ]
-  },
-  {
-   "name": "Frog",
-   "peak": 500,
-   "lowShare": 0.438,
-   "sha256": "318a9af15546772b",
-   "missed": [
-    1,
-    1,
-    2,
-    42
-   ],
-   "n": [
-    158,
-    98,
-    161,
-    292
-   ]
-  },
-  {
-   "name": "Tink",
-   "peak": 698,
-   "lowShare": 0,
-   "sha256": "b634e9c03bdce413",
-   "missed": [
-    1,
-    1,
-    2,
-    42
-   ],
-   "n": [
-    158,
-    98,
-    161,
-    292
+    220
    ]
   },
   {
    "name": "Ping",
-   "peak": 525,
-   "lowShare": 0.049,
+   "peak": 526,
+   "outside": 0.058,
    "sha256": "c401532c8f53a312",
    "missed": [
     1,
     0,
     2,
-    41
+    32
    ],
    "n": [
-    158,
+    142,
     98,
     161,
-    292
+    220
    ]
+  },
+  {
+   "name": "Tink",
+   "peak": 698,
+   "outside": 0,
+   "sha256": "b634e9c03bdce413",
+   "missed": [
+    1,
+    1,
+    2,
+    30
+   ],
+   "n": [
+    142,
+    98,
+    161,
+    220
+   ]
+  },
+  {
+   "name": "Bottle",
+   "sha256": "f25c241c230859db",
+   "reason": "Too little usable energy between 500 and 8000 Hz. No miss estimate is available."
   }
  ]
 }

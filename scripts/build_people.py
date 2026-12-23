@@ -27,10 +27,17 @@ def better_ear(row):
 
 def build(src):
     people, incomplete = [], 0
+    seen = set()
     for r in csv.DictReader(open(src)):
+        if r["cycle"] == "2017-2020" or r["seqn"] in seen:
+            raise ValueError("Overlapping survey release or repeated survey ID")
+        seen.add(r["seqn"])
         t = better_ear(r)
         if t is None: incomplete += 1; continue
-        people.append({"g": GROUPS.index(r["group"]), "w": round(float(r.get("weight") or 1), 2), "t": t})
+        person = {"g": GROUPS.index(r["group"]), "w": round(float(r.get("weight") or 1), 2), "t": t}
+        if r.get("subsample_weight"):
+            person["subsampleWeight"] = float(r["subsample_weight"])
+        people.append(person)
     full = src.name == "nhanes_full.csv"
     return {"full": full, "weighted": full, "incomplete": incomplete,
             "cycles": sorted({r["cycle"] for r in csv.DictReader(open(src))}), "people": people}

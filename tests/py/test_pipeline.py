@@ -82,6 +82,11 @@ def test_real_sounds_match_python():
     if not all(f.exists() for f in files): pytest.skip("not a Mac")
     t, g, _ = check_claim.load_people(ROOT / "data" / ("nhanes_full.csv" if (ROOT / "data/nhanes_full.csv").exists() else "nhanes_extract.csv"))
     for f, s in zip(files, d["sounds"]):
+        if "reason" in s:
+            with pytest.raises(ValueError, match="usable"):
+                check_claim.spectrum(f)
+            assert "missed" not in s
+            continue
         assert int((check_claim.margins(t[g == "70 and over"], f, d["scene"]) < 0).sum()) == s["missed"][3], s["name"]
 
 
@@ -114,3 +119,49 @@ def test_real_age_subset_agrees_with_packaged_exam_join():
         assert subset[key] == value
     for key in ("n", "missed"):
         assert subset["yes"][key] + subset["no"][key] == subset[key]
+
+
+def test_nonoverlapping_extract_and_separated_holdouts():
+    path = ROOT / "data/nhanes_extract.csv"
+    rows = list(csv.DictReader(open(path)))
+    assert "2017-2020" not in ex.DESIGN
+    assert len({r["seqn"] for r in rows}) == len(rows)
+    assert all(r["cycle"] in ex.DESIGN for r in rows)
+    for r in rows:
+        if r["cycle"] == "2017-2018":
+            assert r["known_age"] and r["evidence"] == "reported age"
+        if r["cycle"] in ("1999-2000", "2001-2002", "2003-2004"):
+            assert float(r["subsample_weight"]) > 0
+        else:
+            assert not r["subsample_weight"]
+    t, g, _ = check_claim.load_people(path)
+    old = t[g == "70 and over"]
+    assert len(np.unique(old, axis=0)) == len(old)
+    for train, score in check_claim.splits(old, 200):
+        assert train.sum() == score.sum()
+        assert np.all(train ^ score)
+        assert set(map(tuple, old[train])).isdisjoint(map(tuple, old[score]))
+    duplicated = np.vstack([old, old[0]])
+    for train, _ in check_claim.splits(duplicated, 10):
+        assert train[0] == train[-1]
+
+
+def test_boundary_and_mixed_wavs(tmp_path):
+    import wave
+    fs = 44100
+    def make(name, frequencies):
+        out = tmp_path / name
+        x = sum(np.sin(2 * np.pi * f * np.arange(fs) / fs) for f in frequencies)
+        with wave.open(str(out), "wb") as w:
+            w.setparams((1, 2, fs, 0, "NONE", ""))
+            w.writeframes((x * 8000).astype("<i2").tobytes())
+        return out
+    for f in (300, 470, 499, 8001, 8100, 9000):
+        with pytest.raises(ValueError, match="usable"):
+            check_claim.spectrum(make(f"{f}.wav", [f]))
+    for f in (500, 8000):
+        bands, _ = check_claim.spectrum(make(f"{f}.wav", [f]))
+        assert len(bands) and np.all((500 <= bands) & (bands <= 8000))
+    bands, levels = check_claim.spectrum(make("mixed.wav", [470, 2000, 8100]))
+    assert len(bands) and np.all(abs(bands - 2000) < 5)
+    assert levels.max() < check_claim.spectrum(make("pure.wav", [2000]))[1].max()

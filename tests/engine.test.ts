@@ -71,3 +71,26 @@ test('room ranges bracket the current room, agree with a direct count and compar
   expect(w.better + w.worse).toBeLessThanOrEqual(81)
   expect(swing(sp, { ...s, doors: 0, distance: 1 }, people, 3).rooms).toBe(9)
 })
+
+test('out-of-range tones and Hann leakage cannot supply a detection band', () => {
+  for (const f of [300, 470, 490, 499, 8001, 8020, 8100, 9000]) {
+    expect(() => analyse(tone(f), RATE)).toThrow(/No miss estimate/)
+  }
+  for (const f of [500, 8000]) {
+    const sp = analyse(tone(f), RATE)
+    expect(sp.bands.length).toBeGreaterThan(0)
+    expect(sp.bands.every(b => b.f >= 500 && b.f <= 8000)).toBe(true)
+    expect(() => margins({ ...sp, bands: [] }, scene(), [flat(0)])).toThrow(/No miss estimate/)
+  }
+})
+
+test('out-of-range power counts toward calibration but never creates a band', () => {
+  const low = tone(470, 0.25), high = tone(8100, 0.25), mid = tone(2000, 0.25)
+  const mixed = analyse(mid.map((v, i) => v + low[i] + high[i]), RATE)
+  const single = analyse(mid, RATE)
+  expect(mixed.lowShare).toBeGreaterThan(0.1)
+  expect(mixed.highShare).toBeGreaterThan(0.1)
+  expect(mixed.bands.every(b => Math.abs(b.f - 2000) < 5)).toBe(true)
+  const penalty = 10 * Math.log10(1 - mixed.lowShare - mixed.highShare)
+  expect(Math.max(...mixed.bands.map(b => b.db)) - Math.max(...single.bands.map(b => b.db))).toBeCloseTo(penalty, 2)
+})

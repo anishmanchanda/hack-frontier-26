@@ -64,7 +64,7 @@ def main():
         for r in rows:  # rows that load_people kept, in the same order
             import build_people
             if build_people.better_ear(r): ok.append(r)
-        known = np.array([r["group"] == "70 and over" and bool(r["known_age"]) for r in ok])
+        known = np.array([r["cycle"] == "2017-2018" and r["group"] == "70 and over" and bool(r["known_age"]) for r in ok])
         out["knownAge"] = {"n": int(known.sum()), "missed": missed_known(t[known], wavs, app, s),
                            "fixed": missed_known(t[known], wavs, app["fix"], s)}
     (ROOT / "public" / "assumptions.json").write_text(json.dumps(out, indent=1))

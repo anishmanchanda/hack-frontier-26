@@ -1,6 +1,6 @@
 // Runs the app's own engine on every sample: node scripts/results.ts
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { analyse, DOOR_DEFAULT, findBetter, GROUPS, margins, RATE, shares, swing, synth, toneName, wav } from '../src/engine.ts'
+import { analyse, DOOR_DEFAULT, findBetter, GROUPS, margins, RATE, REFERENCE, shares, swing, synth, toneName, wav } from '../src/engine.ts'
 import { NOISE, PER_DOUBLING, SAMPLES } from '../src/samples.ts'
 const people = JSON.parse(readFileSync('public/people.json', 'utf8')).people
 mkdirSync('public/samples', { recursive: true })
@@ -15,8 +15,11 @@ const out = SAMPLES.map(s => {
     writeFileSync(`public/samples/${file}`, Buffer.from(wav(synth(f.tone, s.pattern))))
     return { name: toneName(f.tone), file, improves: f.improves, swing: swing(sp, scene, people, 3, analyse(synth(f.tone, s.pattern), RATE)), groups: row(f.after) }
   }
-  return { id: s.id, name: s.name, file: `${s.id}.wav`, scene, groups: row(shares(margins(sp, scene, people), people)), fix: fix(false), smallFix: fix(true) }
+  const file = `${s.id}-520.wav`, ref = synth(REFERENCE, s.pattern)
+  writeFileSync(`public/samples/${file}`, Buffer.from(wav(ref)))
+  const reference = { file, groups: row(shares(margins(analyse(ref, RATE), scene, people), people)) }
+  return { reference, id: s.id, name: s.name, file: `${s.id}.wav`, scene, groups: row(shares(margins(sp, scene, people), people)), fix: fix(false), smallFix: fix(true) }
 })
 writeFileSync('public/app-results.json', JSON.stringify(out, null, 1))
-for (const r of out) console.log(r.id.padEnd(8), ...GROUPS.map(g => `${g}: ${r.groups[g].missed}/${r.groups[g].n}`), '| fix', r.fix.name, r.fix.groups[GROUPS[3]].missed, '| small', r.smallFix.name, r.smallFix.groups[GROUPS[3]].missed)
+for (const r of out) console.log(r.id.padEnd(8), ...GROUPS.map(g => `${g}: ${r.groups[g].missed}/${r.groups[g].n}`), '| 520 Hz', r.reference.groups[GROUPS[3]].missed, '| fix', r.fix.name, r.fix.groups[GROUPS[3]].missed, '| small', r.smallFix.name, r.smallFix.groups[GROUPS[3]].missed)
 for (const r of out) for (const [k, f] of [['any speaker', r.fix], ['small buzzer', r.smallFix]] as const) console.log(`${r.id.padEnd(8)} ${k}: over ${f.swing.rooms} rooms ${f.swing.now.join('-')} miss it, replacement ${f.swing.fixed!.join('-')}; better in ${f.swing.better}, worse in ${f.swing.worse}`)

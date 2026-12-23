@@ -2,7 +2,7 @@
 export const FREQS = [500, 1000, 2000, 3000, 4000, 6000, 8000]
 export const GROUPS = ['Under 20', '20-39', '40-69', '70 and over'] as const
 export type Group = (typeof GROUPS)[number]
-export interface Person { g: number; w: number; t: number[] }
+export interface Person { g: number; w: number; t: number[]; subsampleWeight?: number }
 export interface Scene { level: number; distance: number; perDoubling: number; doors: number; doorLoss: number[]; noise: number }
 export const DOOR_FREQS = [500, 1000, 2000, 4000, 8000]
 // Field-incidence mass law with a fully transmitting undercut in parallel.
@@ -14,7 +14,7 @@ export const DOOR_DEFAULT = DOOR_FREQS.map(f => {
 })
 export interface Band { f: number; db: number }
 /** power: A-weighted power of the raw samples, used only to match playback loudness. */
-export interface Spectrum { bands: Band[]; lowShare: number; power: number }
+export interface Spectrum { bands: Band[]; lowShare: number; highShare: number; power: number }
 
 // Free-field threshold of hearing, dB SPL (ISO 226 / ISO 389-7)
 const MAF_F = [400, 500, 630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000, 5000, 6300, 8000]
@@ -57,6 +57,7 @@ export function fft(re: Float64Array, im: Float64Array) {
 }
 
 export class SoundError extends Error {}
+export const UNSUPPORTED = 'Too little usable energy between 500 and 8000 Hz. No miss estimate is available.' 
 
 /** Average spectrum of the loud part, scaled so its A-weighted total is 0 dB; levels are added later. */
 export function analyse(x: Float32Array, rate: number): Spectrum {
@@ -79,29 +80,46 @@ export function analyse(x: Float32Array, rate: number): Spectrum {
   const loud = Math.max(...powers) / 10
   const avg = new Float64Array(n / 2)
   frames.forEach((p, i) => { if (powers[i] >= loud) p.forEach((v, k) => (avg[k] += v)) })
-  let total = 0, low = 0
+  // Keep the full A-weighted denominator. Reject FFT bins outside the
+  // measured range, including the inward skirts of nearby out-of-range peaks.
+  let total = 0, low = 0, high = 0
   const hz = rate / n
+  const excluded = new Set<number>()
+  for (const edge of [500, 8000]) {
+    const mid = Math.round(edge / hz)
+    for (let k = mid - 3; k <= mid + 3; k++) {
+      if (!(avg[k] > avg[k - 1] && avg[k] >= avg[k + 1])) continue
+      const left = Math.log(Math.max(avg[k - 1] / avg[k], 1e-30))
+      const right = Math.log(Math.max(avg[k + 1] / avg[k], 1e-30))
+      const peakHz = hz * (k + 0.5 * (left - right) / (left + right))
+      if (peakHz < 499.8 || peakHz > 8000.2)
+        for (let j = k - 3; j <= k + 3; j++) excluded.add(j)
+    }
+  }
   avg.forEach((v, k) => {
     const f = k * hz
     if (f < 20 || f > 20000) return
     const a = v * 10 ** (aWeight(f) / 10)
     total += a
-    if (f < 500) low += a
+    if (f < 500 || (excluded.has(k) && f < 1000)) low += a
+    else if (f > 8000 || excluded.has(k)) high += a
   })
   if (!(total > 0)) throw new SoundError('No sound between 20 Hz and 20 kHz was found in this file.')
+  if (total - low - high < 0.005 * total) throw new SoundError(UNSUPPORTED)
   const bands: Band[] = []
   const camOf = Array.from(avg, (_, k) => cam(k * hz))
   for (let c = cam(500); c <= cam(8000) + 1e-9; c += 0.25) {
     let p = 0, m = 0
     for (let k = 1; k < avg.length; k++) {
-      if (camOf[k] < c - 0.5) continue
+      if (k * hz < 500 || k * hz > 8000 || excluded.has(k) || camOf[k] < c - 0.5) continue
       if (camOf[k] > c + 0.5) break
       p += avg[k]; m += avg[k] * k * hz
     }
-    // Bands 80 dB under the total can never decide the result; dropping them avoids log(0).
-    if (p > total * 1e-8) bands.push({ f: Math.min(8000, Math.max(500, m / p)), db: dB(p / total) })
+    // Suppress weak leakage and quantisation residue.
+    if (p > total * 1e-4) bands.push({ f: m / p, db: dB(p / total) })
   }
-  return { bands, lowShare: low / total, power: total / frames.filter((_, i) => powers[i] >= loud).length / (n * n) }
+  if (!bands.length) throw new SoundError(UNSUPPORTED)
+  return { bands, lowShare: low / total, highShare: high / total, power: total / frames.filter((_, i) => powers[i] >= loud).length / (n * n) }
 }
 
 const PINK_A = (() => { let s = 0; const steps = 1000, r = Math.log(1000) / steps
@@ -117,6 +135,7 @@ export const personThreshold = (t: number[], f: number) => interpLog(f, FREQS, t
 export const arriving = (sp: Spectrum, s: Scene): Band[] => sp.bands.map(b => ({ f: b.f, db: b.db + s.level - pathLoss(b.f, s) }))
 
 export function margins(sp: Spectrum, s: Scene, people: Person[]): Float64Array {
+  if (!sp.bands.length) throw new SoundError(UNSUPPORTED)
   const bands = arriving(sp, s).map(b => ({ ...b, n: noiseInBand(b.f, s.noise), r: referenceThreshold(b.f) }))
   return Float64Array.from(people, p => {
     let best = -200
@@ -232,7 +251,8 @@ const spectrumOf = (t: Tone) => {
   if (!bank.has(k)) bank.set(k, analyse(synth(t, 'steady'), RATE))
   return bank.get(k)!
 }
-export interface Found { tone: Tone; before: Share[]; after: Share[]; gained: number; lost: number; improves: boolean; tried: number }
+export const REFERENCE: Tone = { wave: 'square', f: 520 }
+export interface Found { reference: Share[]; tone: Tone; before: Share[]; after: Share[]; gained: number; lost: number; improves: boolean; tried: number }
 /** Best candidate at the same dBA for one age group, played in the given on-off pattern. Ties: fewest missed overall, then largest average margin. */
 export function findBetter(sp: Spectrum, s: Scene, people: Person[], target: number, smallBuzzer: boolean, pattern: Pattern): Found {
   const list = candidates(smallBuzzer)
@@ -250,7 +270,8 @@ export function findBetter(sp: Spectrum, s: Scene, people: Person[], target: num
   let gained = 0, lost = 0
   people.forEach((p, i) => { if (p.g !== target) return; if (m0[i] < 0 && m1[i] >= 0) gained++; if (m0[i] >= 0 && m1[i] < 0) lost++ })
   const before = shares(m0, people), after = shares(m1, people)
-  return { tone: best!.t, before, after, gained, lost, improves: after[target].share < before[target].share - 1e-12, tried: list.length }
+  const reference = shares(margins(analyse(synth(REFERENCE, pattern), RATE), s, people), people)
+  return { reference, tone: best!.t, before, after, gained, lost, improves: after[target].share < before[target].share - 1e-12, tried: list.length }
 }
 
 // ---- Listening simulation ----
@@ -275,6 +296,7 @@ export function throughEars(x: Float32Array, rate: number, sp: Spectrum, s: Scen
   const heard = arriving(sp, s).filter(b => b.db >= Math.max(personThreshold(t, b.f), noiseInBand(b.f, s.noise))).map(b => cam(b.f))
   if (!heard.length) return new Float32Array(x.length)
   return filterSound(x, rate, f => {
+    if (f < 500 || f > 8000) return null
     const c = cam(f)
     return heard.some(h => Math.abs(h - c) <= 0.75) ? Math.max(0, interpLog(f, FREQS, t)) : null
   })

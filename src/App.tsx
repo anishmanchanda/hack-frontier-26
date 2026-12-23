@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { MAX_SECONDS, play, readFile, run, stop } from './audio.ts'
-import { arriving, DOOR_DEFAULT, DOOR_FREQS, FREQS, GROUPS, margins, noiseInBand, personThreshold, RATE, referenceThreshold, shares, synth, toneName, wav } from './engine.ts'
+import { arriving, DOOR_DEFAULT, DOOR_FREQS, FREQS, GROUPS, margins, noiseInBand, personThreshold, RATE, referenceThreshold, shares, synth, toneName, UNSUPPORTED, wav } from './engine.ts'
 import type { Found, Pattern, Person, Scene, Spectrum, Swing } from './engine.ts'
 import { NOISE, PER_DOUBLING, SAMPLES } from './samples.ts'
 
 interface Data { full: boolean; weighted: boolean; incomplete: number; cycles: string[]; people: Person[] }
-interface Check { rows: { sound: string; group: string; n: number; app: number; python: number; same: boolean }[]; roomRanges: number; holdout: { sound: string; gain: number; worst: number; splits: number } }
+interface Check { rows: { sound: string; group: string; n: number; app: number; python: number; same: boolean }[]; roomRanges: number; holdout: { sound: string; gain: number; worst: number; vs520: number; profiles: number; splits: number } }
 interface Survey { n: number; missed: number; fixed: number; yes: { n: number; missed: number }; no: { n: number; missed: number } }
 interface Room { fixedModel: number; hz: number[]; model: number[]; calculated: number[]; low: number[]; high: number[]; rooms: number; n: number; missedModel: number; missedCalculated: number; missedRange: number[]; fixedCalculated: number; fixedRange: number[]; hearingLoss: { n: number; over25: number; share: number }; knownAge?: { n: number; missed: number } }
-interface Real { system: string; scene: Scene; best: { name: string; missed: number }; sounds: { name: string; peak: number; lowShare: number; missed: number[]; n: number[] }[] }
-interface Sound { id: string; name: string; x: Float32Array; pattern: Pattern; notes: string[] }
+interface Real { system: string; scene: Scene; best: { name: string; missed: number }; sounds: { name: string; reason?: string; peak: number; outside: number; missed: number[]; n: number[] }[] }
+interface Sound { id: string; name: string; x: Float32Array; pattern: Pattern; notes: string[]; unsupported?: boolean }
 
 const AGE = ['aged under 20', 'aged 20 to 39', 'aged 40 to 69', 'aged 70 and over']
 const AGE_LABEL = ['Under 20', '20 to 39', '40 to 69', '70 and over']
@@ -122,16 +122,25 @@ export function App() {
   const choose = (i: number) => { reset(); setProblem(''); setSp(undefined); setPicked(undefined); setSound(sampleSound(i)); setScene(sampleScene(i)); setLevelSet(true) }
   const upload = async (f?: File) => {
     if (!f) return
+    reset()
+    const request = version.current
     setProblem('')
     try {
       const { x, clipped, cut } = await readFile(f)
       const s = await run('analyse', { x })
+      if (request !== version.current) return
       const notes = []
       if (clipped) notes.push('The recording is clipped, which adds frequencies the real beep may not have. Record it again from further away.')
       if (cut) notes.push(`Only the first ${MAX_SECONDS} seconds are used.`)
-      if (s.lowShare > 0.5) notes.push('Most of this sound is below 500 Hz, which the CDC did not test. The result may overstate how many people miss it.')
+      if (s.lowShare + s.highShare >= 0.05) notes.push(`Only the 500–8000 Hz portion is tested. About ${pct(s.lowShare + s.highShare)} of A-weighted energy was excluded. The model may overstate misses.`)
       reset(); setPicked(undefined); setSound({ id: 'upload', name: f.name, x, pattern: 'beeps', notes }); setSp(s); setLevelSet(false)
-    } catch (e) { setProblem((e as Error).message) }
+    } catch (e) {
+      if (request !== version.current) return
+      if ((e as Error).message === UNSUPPORTED) {
+        setSp(undefined)
+        setSound({ id: 'upload', name: f.name, x: new Float32Array(), pattern: 'beeps', notes: [], unsupported: true })
+      } else setProblem((e as Error).message)
+    }
     if (file.current) file.current.value = ''
   }
   useEffect(() => {
@@ -148,7 +157,9 @@ export function App() {
     const orders = GROUPS.map((_, g) => people.map((_, i) => i).filter(i => people[i].g === g).sort((a, b) => m[b] - m[a]))
     // An ear with no lower limit: if even that fails, the background noise alone hides the sound.
     const drowned = margins(sp, scene, [{ g: 0, w: 1, t: FREQS.map(() => -100) }])[0] < 0
-    return { m, orders, sh: shares(m, people), drowned }
+    const weighted = people.flatMap((p, i) => p.subsampleWeight ? [{ ...p, w: p.subsampleWeight, margin: m[i] }] : [])
+    const subset = shares(Float64Array.from(weighted, p => p.margin), weighted)
+    return { m, orders, sh: shares(m, people), drowned, subset }
   }, [sp, scene, people])
 
   const order = r?.orders[target] ?? []
@@ -204,7 +215,7 @@ export function App() {
   return <>
     <header>
       <h1>Unheard</h1>
-      <div><p className="lead">Designing a timer alert for a kitchen appliance or an app? Check it against the measured hearing of {people?.length ?? '…'} real people before it ships, then find a tone more of them would hear.</p>
+      <div><p className="lead">Designing a timer alert for a kitchen appliance or an app? Compare it with {people?.length ?? '…'} measured US audiograms, then find a tone more people might hear.</p>
         {people && <p>Pitch matters. To be heard by the typical person aged 70 and over in this CDC sample, a 4000 Hz tone must be {median(3, 4) - median(0, 4)} dB stronger than for the typical under-20. At 500 Hz the gap is {median(3, 0) - median(0, 0)} dB.</p>}</div>
     </header>
     {failed && <p className="error" role="alert">{failed}</p>}
@@ -237,7 +248,9 @@ export function App() {
       </section>
 
       <div className="results">
-        {!levelSet ? <section className="ask"><h2>How loud is it?</h2>
+        {sound.unsupported ? <section className="ask" role="alert"><h2>Outside the hearing data</h2>
+          <p>{UNSUPPORTED}</p><p>Try another recording or select a generated sample.</p></section>
+        : !levelSet ? <section className="ask"><h2>How loud is it?</h2>
           <p>A recording does not say how loud the real thing was. Set “Loudness at 1 metre” to see the result.</p>
           <button onClick={() => setLevelSet(true)}>Use {scene.level} dBA</button></section>
         : !r || !s || !person ? !failed && <p role="status">Comparing the sound with each person’s hearing…</p> : <>
@@ -245,12 +258,16 @@ export function App() {
             <h2 className="headline" aria-live="polite" data-testid="headline"><b>{s.missed} of {s.n}</b> people {AGE[target]} may miss this sound.</h2>
             <p className="sub">Estimated share of this group: {pct(s.share)}{data!.weighted ? ' (survey-weighted)' : ''}. {swung ? <strong data-testid="range">Across {swung.rooms} room scenarios it runs from {swung.now[0]} to {swung.now[1]}.</strong> : 'Checking other rooms…'} {openCount !== undefined && <span>With all doors open, {openCount} miss it. </span>}{sound.name}, {scene.level} dBA at 1 m, {scene.distance} m away{scene.doors ? ` behind ${scene.doors} closed door${scene.doors > 1 ? 's' : ''}` : ''}.</p>
             {r.drowned && <p className="warn">The background noise covers this sound in every modeled band.</p>}
-            <p className="legend"><i className="dot" /> hears it <i className="cross">×</i> misses it. Each mark is one real person. Select one to listen as them.</p>
+            <p className="legend"><i className="dot" /> hears it <i className="cross">×</i> misses it. Each mark represents one audiogram. Select one to try the simulation.</p>
             {GROUPS.map((g, i) => <div className={`group ${i === target ? 'on' : ''}`} key={g} data-testid={`group-${i}`}>
               <button aria-pressed={i === target} onClick={() => { reset(); setTarget(i); setPicked(undefined) }}><strong>{AGE_LABEL[i]}</strong><span>{r.sh[i].missed} of {r.sh[i].n} miss it</span></button>
               <People order={r.orders[i]} m={r.m} picked={who} pick={pick} label={`${AGE_LABEL[i]}: ${r.sh[i].missed} of ${r.sh[i].n} people miss the sound`} />
             </div>)}
             {!data!.full && <p className="warn">Small US sample · {people!.length} measured audiograms from a public NHANES extract. Most age groups are inferred. Counts are unweighted and cannot represent all Americans.</p>}
+            {r.subset.some(q => q.n) && <details><summary>How do survey weights affect the earlier records?</summary>
+              <p>Only the 1999–2004 subset has matching audiometry weights. These adjust for survey sampling, but cannot correct selection into this extract. No weights are available for the older group.</p>
+              {r.subset.map((q, i) => q.n > 0 && <p key={i}>{AGE_LABEL[i]} · {q.missed} of {q.n} miss it ({pct(q.missed / q.n)} unweighted, {pct(q.share)} with subsample weights).</p>)}
+            </details>}
           </section>
 
           <section aria-label="How much the room matters">
@@ -278,18 +295,19 @@ export function App() {
           <section aria-label="Find a better sound">
             <h2>Find a better sound</h2>
             <p>Tries other tones at the same {scene.level} dBA in the same room, and keeps the one that reaches the most people {AGE[target]}.</p>
-            <label className="check"><input type="checkbox" checked={small} onChange={e => { version.current++; setSearching(false); setFound(undefined); setSmall(e.target.checked) }} /> Only tones a tiny buzzer can make (2000 Hz and up)</label>
+            <label className="check"><input type="checkbox" checked={small} onChange={e => { version.current++; setSearching(false); setFound(undefined); setSmall(e.target.checked) }} /> Model a tiny buzzer (fundamentals from 2000 Hz up)</label>
             <button className="primary" onClick={find} disabled={searching}>{searching ? 'Searching…' : 'Find a better sound'}</button>
             {found && after && <div className="found" data-testid="found" aria-live="polite">
               {found.improves ? <>
                 <h3>{toneName(found.tone)}</h3>
                 <p className="swing"><span><b>{found.before[target].missed}</b> miss it now</span><span><b>{after.missed}</b> would miss the replacement</span></p>
+                <p data-testid="benchmark">A 520 Hz square wave in the same rhythm and room at {scene.level} dBA gives <strong>{found.reference[target].missed} of {after.n}</strong> modeled misses.{small && ' This reference is outside the buzzer range.'}</p>
                 <p>Of {after.n} people {AGE[target]}, {found.gained} gain and {found.lost} lose. Best of {found.tried} tones tried.
                   {GROUPS.map((_, i) => i !== target && found.after[i].missed > found.before[i].missed ? ` It is worse for people ${AGE[i]}: ${found.after[i].missed} miss it, up from ${found.before[i].missed}.` : '')}</p>
-                {found.tone.f < 2000 && <p>A tone this low needs a proper speaker. If your product has a small buzzer, tick the box above and search again.</p>}
+                <p>The WAV has no calibrated output level. Test its pitch and level on the intended speaker. The buzzer filter cannot verify hardware compatibility.</p>
                 <p>{sound.id === 'upload' ? 'The WAV plays it as groups of three short beeps, not in the rhythm of your recording.' : 'It keeps the on-off pattern of the original.'}</p>
                 <button onClick={download}>Download WAV</button>
-              </> : <><h3>Nothing better found</h3><p>None of the {found.tried} tones tried reaches more people {AGE[target]} at {scene.level} dBA. Making it louder or moving it closer will help more than changing the tone.</p></>}
+              </> : <><h3>Nothing better found</h3><p>A 520 Hz square wave in the same rhythm and room gives {found.reference[target].missed} modeled misses.</p><p>None of the {found.tried} tones tried reaches more people {AGE[target]} at {scene.level} dBA. Making it louder or moving it closer will help more than changing the tone.</p></>}
             </div>}
           </section>
         </>}
@@ -300,7 +318,7 @@ export function App() {
         {check ? <><p>A separate Python program reads the hearing table and the WAV files and works out every figure again. At the starting settings, <b>{check.rows.filter(q => q.same).length} of {check.rows.length}</b> match the app, and so do all {check.roomRanges} room ranges. Both follow the same written method, and use the same table and WAVs. Agreement checks the arithmetic. It cannot establish real-world accuracy. Run it yourself with <code>python scripts/check_claim.py</code>.</p>
           <div className="scroll"><table><thead><tr><th>Sound</th><th>People 70 and over</th><th>App: miss it</th><th>Python: miss it</th></tr></thead>
             <tbody>{check.rows.filter(q => q.group === '70 and over').map(q => <tr key={q.sound}><td>{q.sound}</td><td>{q.n}</td><td>{q.app}</td><td>{q.python}</td></tr>)}</tbody></table></div>
-          <p>In a separate test of sine and square tones for the {check.holdout.sound.toLowerCase()}, the tone was chosen using a random half of the 70 and over group and scored on the other half, {check.holdout.splits} times. The share missing fell by {Math.round(check.holdout.gain * 100)} percentage points on average, and by at least {Math.floor(check.holdout.worst * 100)}. These splits reuse the same sample and room. They provide no external validation.</p></>
+          <p>In a separate test of sine and square tones for the {check.holdout.sound.toLowerCase()}, Python split {check.holdout.profiles} distinct 70+ hearing profiles equally into selection and scoring sets, {check.holdout.splits} times. On the scoring sets, the selected tone reduced estimated misses by {(check.holdout.gain * 100).toFixed(1)} percentage points on average versus the timer and {(check.holdout.vs520 * 100).toFixed(1)} versus the 520 Hz square wave. These splits reuse the same sample and room. They provide no external validation.</p></>
           : <p>Check results are not in this build. Run <code>python scripts/check_claim.py</code>.</p>}
       </section>
       {room && <section className="wide" aria-label="Checks from outside the model">
@@ -315,9 +333,9 @@ export function App() {
       {real && !data?.full && <section className="wide" aria-label="Real product sounds">
         <h2>Tried on real product sounds</h2>
         <p>These are the {real.sounds.length} alert sounds that ship with {real.system}, read from the original files and set to the kitchen timer’s loudness and room. A notification designer can compare the in-band frequencies of real alerts here. At the same loudness the 4000 Hz timer is missed by {room?.missedModel ?? '…'}, and the best tone found by {real.best.missed}.</p>
-        <div className="scroll"><table><thead><tr><th>macOS sound</th><th>Strongest pitch from 500 Hz up</th><th>People 70 and over who miss it</th></tr></thead>
-          <tbody>{real.sounds.map(q => <tr key={q.name}><td>{q.name}{q.lowShare > 0.5 ? ' *' : ''}</td><td>{q.peak} Hz</td><td>{q.lowShare > 0.5 ? 'at most ' : ''}{q.missed[3]} of {q.n[3]}</td></tr>)}</tbody></table></div>
-        <p className="fine">* Most of this sound is below 500 Hz, which the CDC did not test and this model ignores, so the true count may be much lower. These are sound files, not recordings of a speaker in a room. They belong to Apple and are not included here.</p>
+        <div className="scroll"><table><thead><tr><th>macOS sound</th><th>Strongest pitch in range</th><th>People 70 and over who miss it</th></tr></thead>
+          <tbody>{real.sounds.map(q => <tr key={q.name}><td>{q.name}{q.outside > 0.5 ? ' *' : ''}</td>{q.reason ? <td colSpan={2}>No estimate · insufficient energy in range</td> : <><td>{q.peak} Hz</td><td>{q.missed[3]} of {q.n[3]}</td></>}</tr>)}</tbody></table></div>
+        <p className="fine">* Most A-weighted energy is outside the usable range. Misses may be overstated. These are sound files, not recordings of a speaker in a room. They belong to Apple and are not included here.</p>
       </section>}
       <section className="wide" aria-label="Research and earlier work">
         <h2>What already exists</h2>
@@ -334,14 +352,14 @@ export function App() {
         <ul>
           <li>This is a screening estimate. It is not a safety certification, a medical test or advice to change a life-safety alarm, which must follow its own standards.</li>
           <li>It estimates whether an awake, attentive person could detect a sound. It does not say who would wake up, notice it or know what it means.</li>
-          <li>US survey participants only, without hearing aids, and only 500 to 8000 Hz.</li>
-          {!data?.full && <li>{people?.length ?? 'The'} participants from a public extract with 100 rows per survey cycle, not survey-weighted. Selection may favor complete exams. The optional full-file importer has only been tested on transport fixtures and package extracts.</li>}
+          <li>US survey participants only, without hearing aids, and only 500 to 8000 Hz. We decline estimates below 0.5% usable A-weighted energy. This cutoff limits spectral leakage and has no clinical basis.</li>
+          {!data?.full && <li>{people?.length ?? 'The'} participants from a public extract with 100 rows per survey cycle, not survey-weighted. Selection may favor complete exams. The combined 2017–2020 release is excluded to avoid double counting. The optional full-file importer has only been tested on transport fixtures and package extracts.</li>}
           <li>The room ranges above cover the assumptions we varied, not every possible room. Beeps shorter than about 0.2 seconds are harder to hear than this model says.</li>
         </ul>
         <h2>Sources</h2>
         <ul>
           <li>Hearing: CDC/NCHS National Health and Nutrition Examination Survey (NHANES) audiometry{data ? `, ${data.cycles[0].slice(0, 4)} to ${data.cycles.at(-1)!.slice(5)}` : ''}. The CDC does not endorse this project.</li>
-          {!data?.full && <li>Extract: nhanes-helpy 1.0.0 by Christopher Hereau, CC BY 4.0, reshaped here. Ages checked with nhanes 0.5.1, MIT.</li>}
+          {!data?.full && <li>Extract: nhanes-helpy 1.0.0 by Christopher Hereau, CC BY 4.0, reshaped here. Reported ages used where available, including from nhanes 0.5.1, MIT.</li>}
           <li>Threshold of hearing: ISO 226 and ISO 389-7 free-field values. Loudness weighting: IEC 61672. Hearing filters: Glasberg and Moore, 1990.</li>
           <li>Door loss uses the mass law and parallel sound paths described by Bies and Hansen, Engineering Noise Control. We assume {PER_DOUBLING} dB per doubling between the furnished-room estimate of 3 dB (Schultz, 1985) and free-field spreading of 6 dB.</li>
           <li>Generated samples use reference levels as scenarios. The alarm pair uses UL 217’s 85 dBA at 10 feet converted to {SAMPLES[1].level} dBA at 1 m. The timer borrows the ISO 7731 danger-signal benchmark of {SAMPLES[0].level} dBA. The other two start at conversational level ({SAMPLES[2].level} dBA, NIDCD). These are neither product measurements nor compliance tests.</li>

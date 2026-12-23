@@ -49,23 +49,23 @@
   23.0,
   23.0
  ],
- "fixedModel": 36,
- "n": 292,
- "missedModel": 208,
- "missedCalculated": 208,
+ "fixedModel": 27,
+ "n": 220,
+ "missedModel": 153,
+ "missedCalculated": 153,
  "missedRange": [
-  190,
-  237
+  137,
+  176
  ],
- "fixedCalculated": 40,
+ "fixedCalculated": 31,
  "fixedRange": [
-  27,
-  91
+  20,
+  73
  ],
  "hearingLoss": {
-  "n": 292,
-  "over25": 175,
-  "share": 0.5993150684931506
+  "n": 220,
+  "over25": 126,
+  "share": 0.5727272727272728
  },
  "knownAge": {
   "n": 37,

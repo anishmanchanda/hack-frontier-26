@@ -4,7 +4,7 @@
 
 **Who might miss your timer?** Unheard helps an appliance engineer or app sound designer check an alert before shipping it. Pick a generated sample or load a WAV or MP3, adjust the room, listen through one anonymous audiogram, and export a replacement at the same modeled dBA.
 
-[![The generated timer falls below the modeled detection threshold for 208 of 292 older participants. The same page shows the range across different rooms.](media/result.png)](media/demo.mp4)
+[![The generated timer falls below the modeled detection threshold for 153 of 220 older participants. The same page shows the range across different rooms.](media/result.png)](media/demo.mp4)
 
 FRONTIER//26 · SHIP · Solo project. The demo is local. No public deployment was made in this sandbox.
 
@@ -30,10 +30,12 @@ The starting scenario uses 65 dBA at 1 m, a listener 5 m away, one closed door a
 
 | Generated sound | Under 20 | 20–39 | 40–69 | 70 and over | 70+ across 81 scenarios |
 |---|---|---|---|---|---|
-| 4000 Hz timer | 1 of 158 | 3 of 98 | 14 of 161 | **208 of 292** | 169 to 292 |
-| 560 Hz replacement | 1 of 158 | 1 of 98 | 0 of 161 | **36 of 292** | 13 to 292 |
+| 4000 Hz timer | 1 of 142 | 3 of 98 | 14 of 161 | **153 of 220** | 121 to 220 |
+| 560 Hz replacement | 1 of 142 | 1 of 98 | 0 of 161 | **27 of 220** | 12 to 220 |
 
-With all doors open, the timer count drops to **83 of 292**. A second closed door takes it to 292. The scenario grid varies source level, background, distance drop and loss per door while holding door count fixed. The replacement improves the count in 76 scenarios and ties in the remaining 5. Restricting the search to 2000 Hz and above gives 141 misses under the starting assumptions.
+For comparison, the [520 Hz square wave](public/samples/timer-520.wav) in the timer’s rhythm gives **32 of 220** modeled misses at the same level, versus **27** for the [560 Hz candidate](public/samples/timer-fix.wav). Most of the improvement over the timer already comes from switching to the reference. The separate Low square wave preset uses the alarm scenario, so it answers a different question.
+
+With all doors open, the timer count drops to **57 of 220**. A second closed door takes it to 220. The scenario grid varies source level, background, distance drop and loss per door while holding door count fixed. The replacement improves the count in 76 scenarios and ties in the remaining 5. Restricting the search to 2000 Hz and above gives 100 misses under the starting assumptions.
 
 | Listen to a simulation | Restrict the speaker range |
 |---|---|
@@ -43,11 +45,11 @@ With all doors open, the timer count drops to **83 of 292**. A second closed doo
 
 [App results](public/app-results.json) · [Python recount](public/check.json) · [Room calculations](public/assumptions.json) · [Age check](public/survey-check.json) · [Product sounds](public/real-sounds.json) · [Equations](SPEC.md)
 
-- **Arithmetic.** The Python and TypeScript implementations agree on 60 group results and 10 room ranges. Both use the same extracted survey data, app-generated WAVs and written equations. Shared errors remain possible.
-- **Stability within this sample.** Python separately generates sine and square candidates. It selects one using half of the older group and scores the other half. Across 200 seeded splits, the average modeled reduction is 58.9 percentage points and the smallest is 52.1. The same people and assumed room recur across splits. There is no external validation.
-- **Room sensitivity.** A second calculation shares the door model and replaces the distance rule with direct and reverberant sound. It gives 208 timer misses and 40 replacement misses. Varying panel mass, gap, volume and reverberation gives 190–237 and 27–91 respectively. Neither room has been measured.
+- **Arithmetic.** The Python and TypeScript implementations agree on 80 group results, including the 520 Hz comparisons, and 10 room ranges. Both use the same extracted survey data, app-generated WAVs and written equations. Shared errors remain possible.
+- **Stability within this sample.** Python separately generates sine and square candidates. The 220 older records have distinct better-ear profiles. For each of 200 seeded splits, Python selects one candidate on half the profiles and scores the other half. The mean reduction in modeled misses was 57.2 percentage points versus the timer and 2.1 versus the 520 Hz reference. The smallest reduction versus the timer was 47.3 points. The same people and assumed room recur across splits. There is no external validation.
+- **Room sensitivity.** A second calculation shares the door model and replaces the distance rule with direct and reverberant sound. It gives 153 timer misses and 31 replacement misses. Varying panel mass, gap, volume and reverberation gives 137–176 and 20–73 respectively. Neither room has been measured.
 - **Published ages.** A separate join of the 2017–18 package files finds 37 people aged 70+ with complete thresholds. Of these, 29 miss the timer in the model and 4 miss the replacement. The timer count includes 13 of 13 reporting serious hearing difficulty and 16 of 24 reporting none (NHANES DLQ010). That question concerns everyday hearing. No participant heard these demo sounds as part of the study.
-- **Real product example.** For a designer selecting a desktop notification, we analyzed 14 actual macOS 27.3 alert files at the timer's assumed level and room. The model flags 41 of 292 for Ping and 61 for Sosumi. Five alerts have most of their energy below the modeled range. Their counts may substantially overstate misses. These are shipped audio files. No physical speaker was recorded and no listener or professional provided feedback.
+- **Real product example.** For a designer selecting a desktop notification, we analyzed 14 actual macOS 27.3 alert files at the timer's assumed level and room. The model flags 32 of 220 for Ping and 45 for Sosumi. Bottle has insufficient usable energy for an estimate. Five scored alerts have most of their energy outside the modeled range. Their counts may substantially overstate misses. These are shipped audio files. No physical speaker was recorded and no listener or professional provided feedback.
 
 After `./test.sh`, the individual commands on a standard checkout are
 
@@ -67,7 +69,7 @@ The test script handles restricted macOS paths automatically. To record again on
 
 - **Low-frequency alarms.** Bruck and Thomas, *Waking effectiveness of alarms for adults who are hard of hearing* (Fire Protection Research Foundation, 2007), compared a 520 Hz square wave with a high-frequency signal during sleep. NFPA 72 covers low-frequency signals in certain sleeping areas. The demo's awake detection model cannot confirm waking effectiveness.
 - **Age and product signals.** ISO 24500:2010 and ISO 24501:2010 address accessible consumer product signals and their levels. ISO 7029 describes hearing thresholds by age. Unheard lets a designer apply a recording to individual audiograms, vary the room and export a candidate for testing.
-- **Prevalence.** Lin, Niparko and Ferrucci, [Hearing loss prevalence in the United States](https://doi.org/10.1001/archinternmed.2011.506) (2011), estimated national prevalence using NHANES. In this extract, 175 of 292 older participants have a mean above 25 dB HL across 500, 1000, 2000 and 4000 Hz using the better ear at each frequency. That calculation can switch ears and does not reproduce a clinical better-ear pure-tone average.
+- **Prevalence.** Lin, Niparko and Ferrucci, [Hearing loss prevalence in the United States](https://doi.org/10.1001/archinternmed.2011.506) (2011), estimated national prevalence using NHANES. In this extract, 126 of 220 older participants have a mean above 25 dB HL across 500, 1000, 2000 and 4000 Hz using the better ear at each frequency. That calculation can switch ears and does not reproduce a clinical better-ear pure-tone average.
 
 ### Where the settings come from
 
@@ -86,10 +88,17 @@ The literature and standards above are background references from model knowledg
 
 CDC/NCHS NHANES audiometry, via [nhanes-helpy 1.0.0](https://pypi.org/project/nhanes-helpy/1.0.0/) by Christopher Hereau (CC BY 4.0, reshaped) and [nhanes 0.5.1](https://pypi.org/project/nhanes/0.5.1/) (MIT, age and questionnaire check). Public US survey data, no CDC endorsement.
 
-- The extract contains 100 exam rows per cycle. Retained records come from 1999–2000, 2001–02, 2003–04, 2005–06, 2007–08, 2009–10, 2015–16, 2017–18 and 2017–March 2020. Duplicate survey IDs are removed. None of the 2011–12 candidates had sufficient evidence for the age split.
-- Most groups follow from exam eligibility and age-specific markers. The rule agreed with all 40 overlapping known ages checked. We excluded 188 uncertain age groups and 9 incomplete audiograms, leaving 709. Selection may favor complete exams. The 20–39 group skews young.
+- Each cycle in the source package has 100 exam rows. Retained records come from 1999–2000, 2001–02, 2003–04, 2005–06, 2007–08, 2009–10, 2015–16 and 2017–18. We exclude the entire overlapping 2017–March 2020 release because participants can have different IDs in the two releases. Repeated survey IDs fail the build. No 2011–12 candidate had sufficient evidence for the age split.
+- Reported ages take precedence. We joined the packaged demographic samples by cycle and survey ID and used the additional 2017–18 age file. Of the 621 complete audiograms, 89 have reported ages. Other groups follow from exam eligibility and age-specific markers. The rule agreed in all 41 cases where both sources gave a group before the completeness filter. We excluded 188 uncertain age groups and 6 incomplete audiograms. Selection may favor complete exams. The 20–39 group skews young.
+- In the 1999–2004 subset only, the general and audiometry-specific copies of the subsample weight match. We use two thirds of WTSAU4YR for the first two cycles and one third of WTSAU2YR for the third. Expand the survey weights comparison below the chart to compare the same records with and without weighting. For the timer this covers 80 records aged 20–39 and 161 aged 40–69. These weights cannot repair selection into the extract. We lack matching weights for the later cycles, including all 70+ records. The headline and optimization use unweighted counts.
 - Full CDC transport files were unavailable. The optional `scripts/build_from_cdc.py` can read locally supplied AUX and DEMO files under `data/cdc/` or fetch them where CDC access is allowed. It uses reported ages (some top-coded) and pooled examination or audiometry subsample weights. Its XPT reader was tested on generated fixtures and its age join on real package rows. The complete CDC pipeline and population weights remain unverified. Running it and then `./test.sh` replaces the sample results, making the figures and media here obsolete.
 - This is a screening estimate for an attentive person without hearing aids, limited to 500–8000 Hz. It cannot predict waking, understanding, attention or individual safety. Playback approximates loss by attenuating frequencies. There has been no trial, clinical validation or safety certification. Never use the results to modify a life-safety alarm.
+
+### What remains to validate
+
+The hearing thresholds are measured. Detection of these sounds is modeled. There are no observed detection outcomes for these clips, calibrated room or device measurements, designer usability sessions or public deployment in this build.
+
+For a future trial, freeze the timer, 520 Hz reference and candidate before testing. Verify the output spectrum and on-sound level of each exported file on the intended hardware with a calibrated meter at 1 m and at the listener. Record background and room losses. With appropriate oversight and consent, compare randomized, level-matched clips and silent trials against predictions from independent audiograms. Report false alarms, misses and paired differences by room and hardware. Separately observe appliance and notification designers importing, calibrating, comparing and exporting a real alert. The current simulations cannot substitute for those checks.
 
 ## Credits
 

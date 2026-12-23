@@ -39,7 +39,7 @@ try {
 
   await step('first screen shows the computed timer result', async () => {
     const g = app[0].groups['70 and over']
-    await page.getByText(`${g.missed} of ${g.n}`, { exact: true }).waitFor()
+    await headline.getByText(`${g.missed} of ${g.n}`, { exact: true }).waitFor()
   })
   await step('fix finder result matches the results file', async () => {
     await page.getByRole('button', { name: 'Find a better sound' }).click()
@@ -47,14 +47,16 @@ try {
     assert.match(await found.innerText(), new RegExp(`${app[0].fix.groups['70 and over'].missed}\\s+would miss the replacement`))
     await page.getByRole('button', { name: 'Play Replacement, this person' }).waitFor()
     await page.waitForFunction(() => [...document.querySelectorAll('.player button')].every(b => !b.disabled))
+    const ref = app[0].reference.groups['70 and over']
+    assert.ok((await found.getByTestId('benchmark').innerText()).includes(`${ref.missed} of ${ref.n}`))
     await shot('fixed')
   })
   await step('the room range sits beside the headline and matches the results file', async () => {
     const w = app[0].fix.swing
-    await page.getByText(`it runs from ${w.now[0]} to ${w.now[1]}.`).waitFor()
+    await page.getByTestId('range').filter({ hasText: `it runs from ${w.now[0]} to ${w.now[1]}.` }).waitFor()
     const open = w.rows.find(r => r.label === 'Doors').now[0]
     await page.getByText(`With all doors open, ${open} miss it.`).waitFor()
-    await page.getByText(`more people in ${w.better} of the ${w.rooms} rooms, fewer in ${w.worse}`).waitFor()
+    await page.getByTestId('rooms').filter({ hasText: `more people in ${w.better} of the ${w.rooms} rooms, fewer in ${w.worse}` }).waitFor()
   })
   await step('outside checks, real sounds and earlier work are on the page', async () => {
     if (!full) {
@@ -83,13 +85,13 @@ try {
   await step('small buzzer option', async () => {
     await page.getByLabel(/tiny buzzer/).check()
     await page.getByRole('button', { name: 'Find a better sound' }).click()
-    await found.getByText(`${app[0].smallFix.groups['70 and over'].missed}`, { exact: true }).waitFor()
+    await found.locator('.swing span').filter({ hasText: `${app[0].smallFix.groups['70 and over'].missed} would miss the replacement` }).waitFor()
     await page.getByLabel(/tiny buzzer/).uncheck()
   })
   await step('every sample matches the results file', async () => {
     for (const r of app) {
       await page.getByRole('button', { name: r.name }).first().click()
-      await page.getByText(`${r.groups['70 and over'].missed} of ${r.groups['70 and over'].n}`, { exact: true }).waitFor()
+      await headline.getByText(`${r.groups['70 and over'].missed} of ${r.groups['70 and over'].n}`, { exact: true }).waitFor()
     }
   })
   await step('room controls work from the keyboard and clear an old fix', async () => {
@@ -118,6 +120,25 @@ try {
     await page.getByText(/recording is silent/).waitFor()
     await input.setInputFiles(wavFile('short.wav', sine(3000, 300, 0.5)))
     await page.getByText(/shorter than 0.02/).waitFor()
+  })
+  await step('out-of-range recordings give no miss count or noise explanation', async () => {
+    for (const hz of [300, 470, 8100, 9000]) {
+      const name = `tone-${hz}.wav`
+      await input.setInputFiles(wavFile(name, sine(hz, 44100, 0.5)))
+      await page.locator('.upload strong').filter({ hasText: name }).waitFor()
+      await page.getByRole('alert').filter({ hasText: 'No miss estimate' }).waitFor()
+      assert.equal(await headline.count(), 0)
+      assert.equal(await page.getByText(/background noise covers/).count(), 0)
+      assert.equal(await page.getByRole('button', { name: 'Find a better sound' }).count(), 0)
+    }
+  })
+  await step('mixed content tests only the supported component', async () => {
+    const mid = sine(2000, 44100, 0.25), high = sine(9000, 44100, 0.25)
+    await input.setInputFiles(wavFile('mixed.wav', sine(470, 44100, 0.25).map((v, i) => v + mid[i] + high[i])))
+    await page.getByText(/of A-weighted energy was excluded/).waitFor()
+    await page.getByRole('button', { name: /^Use .* dBA$/ }).click()
+    await headline.waitFor()
+    assert.ok(await page.locator('.chart .band').count() > 0)
   })
   await step('a clipped upload warns, then waits for a loudness', async () => {
     await input.setInputFiles(wavFile('clipped.wav', sine(3000, 44100, 3)))

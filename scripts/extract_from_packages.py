@@ -1,9 +1,9 @@
 """Rebuild data/nhanes_extract.csv from two public PyPI packages (no CDC site needed).
 
   nhanes-helpy 1.0.0  CC-BY-4.0  100 examination rows per survey cycle, copied from CDC files
-  nhanes 0.5.1        MIT        full 2017-2018 demographics; checks the age-group rule and fills 2017-2018 ages it cannot settle
+  nhanes 0.5.1        MIT        full 2017-2018 demographics; supplies reported ages for 2017-2018
 
-The examination rows carry no age. The age GROUP follows from the survey design:
+Use reported ages first. Where these are unavailable the group follows from the survey design:
 audiometry was offered only to certain ages in each cycle, and some other exam parts were
 offered only to certain ages too. DESIGN and MARKERS below hold those ranges, from the CDC
 codebook text; the '70+' half of the two-range cycles is confirmed by the 50+ and 30+ markers.
@@ -23,9 +23,10 @@ SHA_FILE = ROOT / "data" / "sources.sha256"
 FREQS = [("500", 500), ("1K1", 1000), ("1K2", 1001), ("2K", 2000), ("3K", 3000), ("4K", 4000), ("6K", 6000), ("8K", 8000)]
 
 ADULT, TEEN, SPLIT = "20-69", "under 20", "under 20 or 70+"
+# Never combine 2017-2018 with its 2017-2020 re-release (which changed IDs).
 DESIGN = {  # who was offered audiometry in each cycle
     "1999-2000": ADULT, "2001-2002": ADULT, "2003-2004": ADULT, "2005-2006": SPLIT, "2007-2008": TEEN,
-    "2009-2010": SPLIT, "2011-2012": ADULT, "2015-2016": ADULT, "2017-2018": SPLIT, "2017-2020": SPLIT,
+    "2009-2010": SPLIT, "2011-2012": ADULT, "2015-2016": ADULT, "2017-2018": SPLIT,
 }
 # (variable, minimum age or None, maximum age or None): presence of a value proves the bound
 MARKERS = {
@@ -38,7 +39,6 @@ MARKERS = {
     "2011-2012": [("OHDPDSTS", 30, None)],
     "2015-2016": [("FCX06DI", None, 29), ("OHDPDSTS", 30, None)],
     "2017-2018": [("DXAFMRST", 50, None), ("BMDBMIC", None, 19)],
-    "2017-2020": [("DXAFMRST", 50, None), ("BMDBMIC", None, 19)],
 }
 
 
@@ -98,30 +98,44 @@ def main():
     out, seen, unresolved, right, wrong = [], set(), Counter(), 0, 0
     with tarfile.open(helpy) as t:
         members = {m.name.split("/")[-1]: m for m in t.getmembers() if "Examination_data/" in m.name}
+        demos = {m.name.split("/")[-1]: m for m in t.getmembers() if "Demographics_data/" in m.name}
         for cycle in DESIGN:
+            demo_file = io.TextIOWrapper(t.extractfile(demos[f"{cycle}_DEMO.csv"]), "utf8")
+            reported = {int(float(d["SEQN"])): int(float(d["RIDAGEYR"])) for d in csv.DictReader(demo_file) if d["RIDAGEYR"]}
+            if cycle == "2017-2018":
+                reported.update(ages)
             f = io.TextIOWrapper(t.extractfile(members[f"{cycle}_EXAM.csv"]), "utf8", errors="replace")
             for r in csv.DictReader(f):
                 th = {f"{e}{hz}": clean(r.get(f"AUXU{c}{e}")) for e in "RL" for c, hz in FREQS}
                 seqn = int(float(r["SEQN"]))
-                if not any(th.values()) or seqn in seen: continue
+                if not any(th.values()): continue
+                if seqn in seen: raise ValueError("Repeated survey ID")
                 seen.add(seqn)
                 g, why = group_for(cycle, r)
-                age = ages.get(seqn)
-                if g is not None and age is not None:
-                    ok = (g == "70 and over") == (age >= 70) and (g == "Under 20") == (age < 20)
-                    right, wrong = right + ok, wrong + (not ok)
-                if g is None and age is not None:  # the marker says nothing, but the age is published
-                    g, why = "Under 20" if age < 20 else "70 and over" if age >= 70 else None, "known age"
+                age = reported.get(seqn)
+                if age is not None:
+                    actual = "Under 20" if age < 20 else "20-39" if age < 40 else "40-69" if age < 70 else "70 and over"
+                    if g is not None:
+                        right += int(g == actual)
+                        wrong += int(g != actual)
+                    g, why = actual, "reported age"
+                # Retain subsample weights for a separate, like-for-like sensitivity check.
+                key = {"1999-2000": "WTSAU4YR", "2001-2002": "WTSAU4YR", "2003-2004": "WTSAU2YR"}.get(cycle)
+                weight = ""
+                if key:
+                    if not r[key] or r[key] != r[key + "__Audiometry"] or not float(r[key]) > 0:
+                        raise ValueError(f"{cycle}: inconsistent audiometry weight")
+                    weight = float(r[key]) * (2 if key == "WTSAU4YR" else 1) / 3
                 if g is None:
                     unresolved[cycle] += 1; continue
-                out.append({"cycle": cycle, "seqn": seqn, "group": g, "evidence": why, "known_age": "" if age is None else age, **th})
+                out.append({"cycle": cycle, "seqn": seqn, "group": g, "evidence": why, "known_age": "" if age is None else age, "subsample_weight": weight, **th})
     out.sort(key=lambda r: r["seqn"])
     with open(ROOT / "data" / "nhanes_extract.csv", "w", newline="") as f:
         w = csv.DictWriter(f, out[0].keys(), lineterminator="\n"); w.writeheader(); w.writerows(out)
     SHA_FILE.write_text(f"{h1}  {helpy.name}\n{h2}  {nh.name}\n")
     print("kept", len(out), dict(Counter(r["group"] for r in out)))
     print("dropped, age group not provable:", sum(unresolved.values()), dict(unresolved))
-    print(f"age rule checked against known 2017-2018 ages: {right} right, {wrong} wrong")
+    print(f"age rule checked against reported ages: {right} right, {wrong} wrong")
     if wrong: sys.exit(1)
 
 

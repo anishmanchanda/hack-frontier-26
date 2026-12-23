@@ -28,6 +28,8 @@ def a_gain(f):
 
 def load_people(path):
     rows = list(csv.DictReader(open(path)))
+    if any(r["cycle"] == "2017-2020" for r in rows) or len({r["seqn"] for r in rows}) != len(rows):
+        raise ValueError("Overlapping survey release or repeated survey ID")
     def col(name): return np.array([float(r[name]) if r[name] else np.nan for r in rows])
     best = []
     for hz in HZ.astype(int):
@@ -60,12 +62,27 @@ def spectrum(path):
     p = p[e >= e.max() / 10].sum(axis=0)
     f = np.arange(n // 2) * fs / n
     keep = (f >= 20) & (f <= 20000)
-    p = p / (p[keep] * a_gain(f[keep])).sum()
+    total = (p[keep] * a_gain(f[keep])).sum()
+    if not total > 0:
+        raise ValueError("No usable audio")
+    p = p / total
+    inside = (f >= 500) & (f <= 8000)
+    for edge in (500, 8000):
+        mid = round(edge * n / fs)
+        for k in range(max(1, mid - 3), min(len(p) - 1, mid + 4)):
+            if p[k - 1] < p[k] >= p[k + 1]:
+                a, b = np.log(np.maximum(p[[k - 1, k + 1]] / p[k], 1e-30))
+                peak = (k + (a - b) / (2 * (a + b))) * fs / n
+                if not 499.8 <= peak <= 8000.2:
+                    inside[max(0, k - 3):k + 4] = False
+    if (p[inside] * a_gain(f[inside])).sum() < 0.005:
+        raise ValueError("Too little usable energy between 500 and 8000 Hz")
     fc, lv = [], []
     for c in np.arange(cam(500), cam(8000) + 1e-9, 0.25):
-        i = np.abs(cam(f) - c) <= 0.5
-        if p[i].sum() > 1e-8:
-            fc.append(np.clip((p[i] * f[i]).sum() / p[i].sum(), 500, 8000)); lv.append(10 * np.log10(p[i].sum()))
+        i = inside & (np.abs(cam(f) - c) <= 0.5)
+        if p[i].sum() > 1e-4:
+            fc.append((p[i] * f[i]).sum() / p[i].sum()); lv.append(10 * np.log10(p[i].sum()))
+    if not fc: raise ValueError("No usable bands")
     return np.array(fc), np.array(lv)
 
 
@@ -90,16 +107,27 @@ def rooms(s):
         yield {**s, "level": s["level"] + l, "noise": s["noise"] + q, "perDoubling": d, "doorLoss": np.maximum(0, door + o)}
 
 
-def holdout(t, g, s, base, candidates, rounds=200):
-    """Pick the best tone on a random half of the 70+ group, score it on the other half."""
-    old = t[g == "70 and over"]
-    miss = np.array([margins(old, c, s) < 0 for c in candidates]); before = margins(old, base, s) < 0
-    rng, gain, optimism = np.random.default_rng(1), [], []
+def splits(old, rounds):
+    """Group identical better-ear profiles before splitting, even for distinct IDs."""
+    profiles, membership = np.unique(old, axis=0, return_inverse=True)
+    rng = np.random.default_rng(1)
     for _ in range(rounds):
-        i = rng.permutation(len(old)); a, b = i[:len(i) // 2], i[len(i) // 2:]
+        train = np.isin(membership, rng.permutation(len(profiles))[:len(profiles) // 2])
+        yield train, ~train
+
+
+def holdout(t, g, s, base, reference, candidates, rounds=200):
+    old = t[g == "70 and over"]
+    miss = np.array([margins(old, c, s) < 0 for c in candidates])
+    before, standard = (margins(old, c, s) < 0 for c in (base, reference))
+    gain, optimism, vs_standard = [], [], []
+    for a, b in splits(old, rounds):
         k = miss[:, a].mean(axis=1).argmin()
-        gain.append(before[b].mean() - miss[k, b].mean()); optimism.append(miss[k, b].mean() - miss[k, a].mean())
-    return float(np.mean(gain)), float(np.min(gain)), float(np.mean(optimism))
+        gain.append(before[b].mean() - miss[k, b].mean())
+        optimism.append(miss[k, b].mean() - miss[k, a].mean())
+        vs_standard.append(standard[b].mean() - miss[k, b].mean())
+    return dict(gain=float(np.mean(gain)), worst=float(np.min(gain)), optimism=float(np.mean(optimism)),
+                vs520=float(np.mean(vs_standard)), splits=rounds, profiles=len(np.unique(old, axis=0)))
 
 
 def make_tones(folder):
@@ -122,7 +150,7 @@ def main():
     app = json.loads((ROOT / "public" / "app-results.json").read_text())
     rows, bad = [], 0
     for r in app:
-        for label, wav, theirs in [(r["name"], r["file"], r["groups"]), (r["name"] + ", replaced", r["fix"]["file"], r["fix"]["groups"]),
+        for label, wav, theirs in [(r["name"], r["file"], r["groups"]), (r["name"] + ", 520 Hz square", r["reference"]["file"], r["reference"]["groups"]), (r["name"] + ", replaced", r["fix"]["file"], r["fix"]["groups"]),
                                    (r["name"] + ", replaced (small buzzer)", r["smallFix"]["file"], r["smallFix"]["groups"])]:
             m = margins(t, ROOT / "public" / "samples" / wav, r["scene"])
             for grp, a in theirs.items():
@@ -142,11 +170,11 @@ def main():
             if mine != theirs: bad += 1; print("BAD room range", r["name"], fix["name"], mine, theirs)
     print(f"{swings} room-range results checked over {len(a)} rooms each")
     timer = app[0]
-    gain, worst, opt = holdout(t, g, timer["scene"], ROOT / "public" / "samples" / timer["file"], make_tones(ROOT / ".cache" / "tones"))
+    samples = ROOT / "public" / "samples"
+    result = holdout(t, g, timer["scene"], samples / timer["file"], samples / timer["reference"]["file"], make_tones(ROOT / ".cache" / "tones"))
     print(f"{sum(r['same'] for r in rows)} of {len(rows)} figures match")
-    print(f"Hold-out, {timer['name']}: tone chosen on half the 70+ group cuts the share missing by {gain:.1%} on the other half "
-          f"(smallest of 200 splits {worst:.1%}; optimism {opt:.1%})")
-    (ROOT / "public" / "check.json").write_text(json.dumps({"rows": rows, "roomRanges": swings, "holdout": {"sound": timer["name"], "gain": gain, "worst": worst, "optimism": opt, "splits": 200}}, indent=1))
+    print("70+ timer holdout", result)
+    (ROOT / "public" / "check.json").write_text(json.dumps({"rows": rows, "roomRanges": swings, "holdout": {"sound": timer["name"], **result}}, indent=1))
     sys.exit(1 if bad else 0)
 
 
