@@ -3,7 +3,7 @@ from pathlib import Path
 import numpy as np, pandas as pd, pyreadstat, pytest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
-import build_from_cdc, build_people, check_claim, extract_from_packages as ex
+import build_from_cdc, build_people, check_assumptions, check_claim, extract_from_packages as ex
 
 
 def test_missing_and_no_response_codes():
@@ -65,3 +65,52 @@ def test_full_cdc_pipeline_on_made_up_transport_files(tmp_path):
     build_from_cdc.main(tmp_path, out, {"2017-2018": build_from_cdc.CYCLES["2017-2018"]})
     d = build_people.build(out)
     assert d["full"] and [(p["g"], p["w"], p["t"][0]) for p in d["people"]] == [(0, 100.0, 10), (3, 300.0, 120)]
+
+
+def test_door_and_room_against_hand_calculation():
+    """7 kg/m2 at 1000 Hz: 20 log10(7000) - 47 = 29.9 dB. A 10 mm gap in 2 m lets 0.5 % through, so 23.0 dB at most."""
+    assert check_assumptions.door_loss(np.array([1000.0]), 7, 0)[0] == pytest.approx(29.9, abs=0.05)
+    assert check_assumptions.door_loss(np.array([1000.0]), 7, 10)[0] == pytest.approx(22.2, abs=0.1)
+    d = json.loads((ROOT / "public/assumptions.json").read_text())
+    assert d["doorModel"] == [round(v) for v in d["doorCalculated"]]
+
+
+def test_real_sounds_match_python():
+    """Recounts the macOS sounds with the numpy version. Needs a Mac, because the files are not in the repository."""
+    d = json.loads((ROOT / "public/real-sounds.json").read_text())
+    files = [ROOT / ".cache/mac-sounds" / f"{s['name']}.wav" for s in d["sounds"]]
+    if not all(f.exists() for f in files): pytest.skip("not a Mac")
+    t, g, _ = check_claim.load_people(ROOT / "data" / ("nhanes_full.csv" if (ROOT / "data/nhanes_full.csv").exists() else "nhanes_extract.csv"))
+    for f, s in zip(files, d["sounds"]):
+        assert int((check_claim.margins(t[g == "70 and over"], f, d["scene"]) < 0).sum()) == s["missed"][3], s["name"]
+
+
+def test_pooled_cdc_subsample_weights_and_bad_joins():
+    aux = pd.DataFrame({
+        "SEQN": [1.], "WTSAU4YR": [120.], "WTSAU2YR": [350.],
+        **{f"AUXU{code}{ear}": [10.] for code, _ in build_from_cdc.CODES for ear in "RL"}
+    })
+    demo = pd.DataFrame({"SEQN": [1.], "RIDAGEYR": [45.], "WTMEC2YR": [800.]})
+
+    def parse(cycle, demographics):
+        return list(build_from_cdc.rows_for(cycle, aux, demographics, [(20, 69)]))
+
+    assert parse("1999-2000", demo)[0]["weight"] == 240.
+    assert parse("2001-2002", demo)[0]["weight"] == 240.
+    assert parse("2003-2004", demo)[0]["weight"] == 350.
+    assert parse("2015-2016", demo)[0]["weight"] == 800.
+    with pytest.raises(ValueError, match="matching age"):
+        parse("2015-2016", demo.iloc[:0])
+    with pytest.raises(pd.errors.MergeError):
+        parse("2015-2016", pd.concat([demo, demo]))
+
+
+def test_real_age_subset_agrees_with_packaged_exam_join():
+    assumptions = json.loads((ROOT / "public/assumptions.json").read_text())
+    if "knownAge" not in assumptions:
+        return  # full survey mode, no inferred ages
+    subset = json.loads((ROOT / "public/survey-check.json").read_text())
+    for key, value in assumptions["knownAge"].items():
+        assert subset[key] == value
+    for key in ("n", "missed"):
+        assert subset["yes"][key] + subset["no"][key] == subset[key]

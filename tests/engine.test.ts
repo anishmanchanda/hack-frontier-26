@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
-import { analyse, aWeight, candidates, DOOR_DEFAULT, filterSound, findBetter, margins, noiseInBand, RATE, shares, SoundError, synth, throughEars, wav } from '../src/engine.ts'
+import { analyse, aWeight, candidates, DOOR_DEFAULT, filterSound, findBetter, margins, noiseInBand, RATE, shares, SoundError, swing, synth, throughEars, wav } from '../src/engine.ts'
 import type { Person, Scene } from '../src/engine.ts'
 
 const flat = (hl: number, g = 3, w = 1): Person => ({ g, w, t: Array(7).fill(hl) })
@@ -19,7 +19,7 @@ test('margin of a pure tone matches a hand calculation', () => {
 test('each closed door takes off its loss', () => {
   const sp = analyse(tone(2000), RATE)
   const [a] = margins(sp, scene(), [flat(0)]), [b] = margins(sp, scene({ doors: 2 }), [flat(0)])
-  expect(a - b).toBeCloseTo(38, 1)
+  expect(a - b).toBeCloseTo(46, 1)
 })
 test('recording volume does not change the result, only the entered level does', () => {
   const a = margins(analyse(tone(3100, 0.5), RATE), scene(), [flat(20)])[0], b = margins(analyse(tone(3100, 0.01), RATE), scene(), [flat(20)])[0]
@@ -60,4 +60,14 @@ test('filter and simulation', () => {
 test('WAV header', () => {
   const v = new DataView(wav(new Float32Array(10)))
   expect(v.byteLength).toBe(64); expect(v.getUint32(24, true)).toBe(RATE)
+})
+test('room ranges bracket the current room, agree with a direct count and compare a replacement', () => {
+  const sp = analyse(synth({ wave: 'sine', f: 4000 }, 'beeps'), RATE), fix = analyse(synth({ wave: 'square', f: 500 }, 'beeps'), RATE)
+  const s = scene({ level: 65, distance: 5, perDoubling: 4, doors: 1, noise: 35 }), w = swing(sp, s, people, 3, fix)
+  const count = (q: typeof sp, c: Scene) => shares(margins(q, c, people), people)[3].missed
+  expect(w.rooms).toBe(81); expect(w.now[0]).toBeLessThanOrEqual(count(sp, s)); expect(w.now[1]).toBeGreaterThanOrEqual(count(sp, s))
+  expect(w.rows.find(q => q.label === 'Doors')!.now).toEqual([count(sp, { ...s, doors: 0 }), count(sp, { ...s, doors: 2 })])
+  expect(w.rows[0].fixed).toEqual([count(fix, { ...s, level: 70 }), count(fix, { ...s, level: 60 })])
+  expect(w.better + w.worse).toBeLessThanOrEqual(81)
+  expect(swing(sp, { ...s, doors: 0, distance: 1 }, people, 3).rooms).toBe(9)
 })

@@ -5,7 +5,13 @@ export type Group = (typeof GROUPS)[number]
 export interface Person { g: number; w: number; t: number[] }
 export interface Scene { level: number; distance: number; perDoubling: number; doors: number; doorLoss: number[]; noise: number }
 export const DOOR_FREQS = [500, 1000, 2000, 4000, 8000]
-export const DOOR_DEFAULT = [17, 18, 19, 21, 23]
+// Field-incidence mass law with a fully transmitting undercut in parallel.
+// Assumed panel mass 7 kg/m², 10 mm under a 2 m door. See SPEC.md.
+export const DOOR_DEFAULT = DOOR_FREQS.map(f => {
+  const gap = 0.01 / 2
+  const panel = Math.max(0, 20 * Math.log10(7 * f) - 47)
+  return Math.round(-10 * Math.log10(gap + (1 - gap) * 10 ** (-panel / 10)))
+})
 export interface Band { f: number; db: number }
 /** power: A-weighted power of the raw samples, used only to match playback loudness. */
 export interface Spectrum { bands: Band[]; lowShare: number; power: number }
@@ -133,6 +139,42 @@ export function shares(m: Float64Array, people: Person[]): Share[] {
     const mid = (share + (z * z) / (2 * ne)) / k, h = (z / k) * Math.sqrt((share * (1 - share)) / ne + (z * z) / (4 * ne * ne))
     return { n, missed, share, lo: Math.max(0, mid - h), hi: Math.min(1, mid + h) }
   })
+}
+
+// ---- Sensitivity to the room assumptions ----
+export interface SwingRow { label: string; easy: string; hard: string; now: [number, number]; fixed?: [number, number] }
+export interface Swing { n: number; rows: SwingRow[]; rooms: number; now: [number, number]; fixed?: [number, number]; better: number; worse: number }
+/** Recounts who in one group misses the sound (and a replacement) while the assumptions move, one at a time and all together. */
+export function swing(sp: Spectrum, s: Scene, people: Person[], target: number, fix?: Spectrum): Swing {
+  const group = people.filter(p => p.g === target)
+  const counter = (sound: Spectrum) => {
+    const fs = sound.bands.map(b => b.f), need = group.map(p => fs.map(f => personThreshold(p.t, f)))
+    return (c: Scene) => {
+      const at = arriving(sound, c).map(b => (b.db >= noiseInBand(b.f, c.noise) ? b.db : -Infinity))
+      return need.reduce((k, t) => k + (t.some((v, i) => at[i] >= v) ? 0 : 1), 0)
+    }
+  }
+  const now = counter(sp), fixed = fix && counter(fix)
+  const shift = (d: number) => s.doorLoss.map(v => Math.max(0, v + d))
+  const level = [5, 0, -5].map(d => ({ level: s.level + d })), noise = [-10, 0, 10].map(d => ({ noise: s.noise + d }))
+  const drop = s.distance > 1 ? [3, s.perDoubling, 6].map(d => ({ perDoubling: d })) : [{}]
+  const door = s.doors ? [-5, 0, 5].map(d => ({ doorLoss: shift(d) })) : [{}]
+  const rows: SwingRow[] = []
+  const add = (label: string, easy: string, hard: string, a: Partial<Scene>, b: Partial<Scene>) => {
+    const pair = (f: (c: Scene) => number): [number, number] => [f({ ...s, ...a }), f({ ...s, ...b })]
+    rows.push({ label, easy, hard, now: pair(now), ...(fixed && { fixed: pair(fixed) }) })
+  }
+  add('Loudness at 1 metre', `${s.level + 5} dBA`, `${s.level - 5} dBA`, level[0], level[2])
+  if (s.distance > 1) add('Drop per doubling of distance', '3 dB', '6 dB', drop[0], drop[2])
+  if (s.doors) { add('Loss through each door', '5 dB less', '5 dB more', door[0], door[2]); add('Doors', 'all open', 'one more closed', { doors: 0 }, { doors: s.doors + 1 }) }
+  add('Background noise', `${s.noise - 10} dBA`, `${s.noise + 10} dBA`, noise[0], noise[2])
+  const a: number[] = [], b: number[] = []
+  for (const l of level) for (const q of noise) for (const d of drop) for (const o of door) {
+    const c = { ...s, ...l, ...q, ...d, ...o }
+    a.push(now(c)); if (fixed) b.push(fixed(c))
+  }
+  return { n: group.length, rows, rooms: a.length, now: [Math.min(...a), Math.max(...a)], ...(fixed && { fixed: [Math.min(...b), Math.max(...b)] as [number, number] }),
+    better: b.filter((v, i) => v < a[i]).length, worse: b.filter((v, i) => v > a[i]).length }
 }
 
 // ---- Sound generation ----

@@ -10,7 +10,7 @@ if (process.env.UNHEARD_CDP) browser = await chromium.connectOverCDP(process.env
 else for (const o of [{ channel: 'chrome' }, {}, { channel: 'msedge' }]) try { browser = await chromium.launch({ ...o, timeout: 15000 }); break } catch { /* try the next one */ }
 if (!browser) { console.log('No Chrome, Edge or Playwright Chromium could start.'); process.exit(77) }
 
-const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--port', port, '--strictPort', '--host', 'localhost'], { stdio: ['ignore', 'pipe', 'inherit'] })
+const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--configLoader', 'native', '--port', port, '--strictPort', '--host', 'localhost'], { stdio: ['ignore', 'pipe', 'inherit'] })
 let code = 0
 // Wait for our own server to say it is up, so a stranger on the same port is never tested by mistake.
 const ready = new Promise(ok => { server.stdout.on('data', d => String(d).includes('Local') && ok(true)); server.on('exit', () => ok(false)) })
@@ -25,13 +25,14 @@ const sine = (f, n, a) => Array.from({ length: n }, (_, i) => a * Math.sin((2 * 
 try {
   assert.ok(await ready, `The test server could not use port ${port}. Set TEST_PORT to a free one.`)
   const page = browser.contexts()[0]?.pages()[0] ?? await browser.newPage()
-  page.setDefaultTimeout(8000)
+  page.setDefaultTimeout(30000)
   const errors = [], outside = []
   page.on('pageerror', e => errors.push(e.message)); page.on('console', m => m.type() === 'error' && errors.push(m.text()))
   page.on('request', r => { if (!/^(http:\/\/localhost|blob:|data:)/.test(r.url())) outside.push(r.url()) })
   const shot = n => process.env.SHOTS ? page.screenshot({ path: `${process.env.SHOTS}/${n}.png`, fullPage: true }) : null
   const headline = page.getByTestId('headline'), found = page.getByTestId('found')
-  const step = async (name, fn) => { await fn(); console.log('ok', name) }
+  const step = async (name, fn) => { const t = Date.now(); await fn(); console.log('ok', name, process.env.TIMES ? `${Date.now() - t} ms` : '') }
+  const full = (await (await fetch(url + 'people.json')).json()).full
   const app = await (await fetch(url + 'app-results.json')).json()
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.goto(url)
@@ -47,6 +48,22 @@ try {
     await page.getByRole('button', { name: 'Play Replacement, this person' }).waitFor()
     await page.waitForFunction(() => [...document.querySelectorAll('.player button')].every(b => !b.disabled))
     await shot('fixed')
+  })
+  await step('the room range sits beside the headline and matches the results file', async () => {
+    const w = app[0].fix.swing
+    await page.getByText(`it runs from ${w.now[0]} to ${w.now[1]}.`).waitFor()
+    const open = w.rows.find(r => r.label === 'Doors').now[0]
+    await page.getByText(`With all doors open, ${open} miss it.`).waitFor()
+    await page.getByText(`more people in ${w.better} of the ${w.rooms} rooms, fewer in ${w.worse}`).waitFor()
+  })
+  await step('outside checks, real sounds and earlier work are on the page', async () => {
+    if (!full) {
+      await page.getByRole('heading', { name: 'Tried on real product sounds' }).waitFor()
+      const known = await (await fetch(url + 'survey-check.json')).json()
+      await page.getByTestId('age-check').getByText('Checking published ages.').waitFor()
+      assert.ok((await page.getByTestId('age-check').innerText()).includes(`${known.missed} for the timer and ${known.fixed} for its replacement`))
+    }
+    for (const h of ['Is the method believable?', 'What already exists']) await page.getByRole('heading', { name: h }).waitFor()
   })
   await step('download produces a WAV', async () => {
     const size = await page.evaluate(async () => {
@@ -88,9 +105,10 @@ try {
   await step('choosing a mark and another group', async () => {
     await page.locator('[data-testid=group-2] rect').nth(100).click()
     assert.match(await headline.innerText(), /aged 40 to 69/)
-    await page.getByText(/Person 101 of 161/).waitFor()
+    const size = app[0].groups['40-69'].n
+    await page.getByText(`Person 101 of ${size}`).waitFor()
     await page.getByRole('button', { name: 'Worse hearing' }).click()
-    await page.getByText(/Person 111 of 161/).waitFor()
+    await page.getByText(`Person 111 of ${size}`).waitFor()
   })
   const input = page.locator('input[type=file]')
   await step('bad files are explained', async () => {
@@ -118,7 +136,11 @@ try {
   assert.deepEqual(outside, [], 'requests left this machine')
   assert.deepEqual(errors, [], 'errors in the console')
   console.log('ok no console errors, no outside requests')
-} catch (e) { console.error('FAILED', e); code = 1 } finally {
+} catch (e) {
+  console.error('FAILED', e); code = 1
+  const seen = browser.contexts()[0]?.pages()[0]?.locator('body').innerText({ timeout: 5000 }).catch(() => 'The page did not answer.')
+  console.error('The page showed:', (await seen)?.slice(0, 1500))
+} finally {
   server.kill()
   if (process.env.UNHEARD_CDP) process.exit(code)
   await browser.close()

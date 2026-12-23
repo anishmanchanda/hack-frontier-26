@@ -1,17 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { MAX_SECONDS, play, readFile, run, stop } from './audio.ts'
-import { arriving, DOOR_DEFAULT, DOOR_FREQS, FREQS, GROUPS, margins, noiseInBand, personThreshold, referenceThreshold, shares, synth, toneName, wav } from './engine.ts'
-import type { Found, Pattern, Person, Scene, Share, Spectrum } from './engine.ts'
+import { arriving, DOOR_DEFAULT, DOOR_FREQS, FREQS, GROUPS, margins, noiseInBand, personThreshold, RATE, referenceThreshold, shares, synth, toneName, wav } from './engine.ts'
+import type { Found, Pattern, Person, Scene, Spectrum, Swing } from './engine.ts'
 import { NOISE, PER_DOUBLING, SAMPLES } from './samples.ts'
 
 interface Data { full: boolean; weighted: boolean; incomplete: number; cycles: string[]; people: Person[] }
-interface Check { rows: { sound: string; group: string; n: number; app: number; python: number; same: boolean }[]; holdout: { sound: string; gain: number; worst: number; splits: number } }
+interface Check { rows: { sound: string; group: string; n: number; app: number; python: number; same: boolean }[]; roomRanges: number; holdout: { sound: string; gain: number; worst: number; splits: number } }
+interface Survey { n: number; missed: number; fixed: number; yes: { n: number; missed: number }; no: { n: number; missed: number } }
+interface Room { fixedModel: number; hz: number[]; model: number[]; calculated: number[]; low: number[]; high: number[]; rooms: number; n: number; missedModel: number; missedCalculated: number; missedRange: number[]; fixedCalculated: number; fixedRange: number[]; hearingLoss: { n: number; over25: number; share: number }; knownAge?: { n: number; missed: number } }
+interface Real { system: string; scene: Scene; best: { name: string; missed: number }; sounds: { name: string; peak: number; lowShare: number; missed: number[]; n: number[] }[] }
 interface Sound { id: string; name: string; x: Float32Array; pattern: Pattern; notes: string[] }
 
 const AGE = ['aged under 20', 'aged 20 to 39', 'aged 40 to 69', 'aged 70 and over']
 const AGE_LABEL = ['Under 20', '20 to 39', '40 to 69', '70 and over']
 const pct = (v: number) => (v > 0 && v < 0.01 ? 'under 1%' : `${Math.round(v * 100)}%`)
-const range = (s: Share) => `${Math.round(s.lo * 100)} to ${Math.round(s.hi * 100)}%`
 const sampleScene = (i: number): Scene => ({ level: SAMPLES[i].level, distance: SAMPLES[i].distance, doors: SAMPLES[i].doors, perDoubling: PER_DOUBLING, doorLoss: DOOR_DEFAULT, noise: NOISE })
 const sampleSound = (i: number): Sound => ({ id: SAMPLES[i].id, name: SAMPLES[i].name, x: synth(SAMPLES[i].tone, SAMPLES[i].pattern), pattern: SAMPLES[i].pattern, notes: [] })
 
@@ -38,7 +40,14 @@ function People({ order, m, picked, pick, label }: { order: number[]; m: Float64
   </svg>
 }
 
-function Wave({ x, label }: { x?: Float32Array; label: string }) {
+function SwingChart({ w, now, fixed }: { w: Swing; now: number; fixed?: number }) {
+  const bar = (v: [number, number], c: string, at: number) => <span className={`bar ${c}`} role="img" aria-label={`${v[0]} to ${v[1]} of ${w.n} miss ${c === 'now' ? 'it' : 'the replacement'}`}>
+    <i style={{ left: `${(100 * Math.min(...v)) / w.n}%`, width: `${(100 * Math.abs(v[1] - v[0])) / w.n}%` }} /><em style={{ left: `${(100 * at) / w.n}%` }} /><b>{v[0]} to {v[1]}</b></span>
+  return <div className="swings">{w.rows.map(q => <div className="swing-row" key={q.label}><p><strong>{q.label}</strong><span>{q.easy} to {q.hard}</span></p>
+    <div>{bar(q.now, 'now', now)}{q.fixed && fixed !== undefined && bar(q.fixed, 'fixed', fixed)}</div></div>)}</div>
+}
+
+function Wave({ x, label, on }: { x?: Float32Array; label: string; on?: boolean }) {
   const d = useMemo(() => {
     if (!x) return ''
     const n = 300, step = x.length / n
@@ -50,12 +59,12 @@ function Wave({ x, label }: { x?: Float32Array; label: string }) {
     }
     return s
   }, [x])
-  return <svg className="wave" viewBox="0 0 300 60" preserveAspectRatio="none" role="img" aria-label={label}><path d={d} /></svg>
+  return <svg className="wave" viewBox="0 0 300 60" preserveAspectRatio="none" role="img" aria-label={label}><path d={d} />{on && x && <line className="head" x1="0" x2="0" y1="0" y2="60" style={{ animationDuration: `${x.length / RATE}s` }} />}</svg>
 }
 
 function Player(p: { title: string; note: string; x?: Float32Array; on: boolean; toggle: () => void }) {
   return <div className="player"><button onClick={p.toggle} disabled={!p.x}>{p.on ? 'Stop' : 'Play'}<span className="sr"> {p.title}</span></button>
-    <div><strong>{p.title}</strong><span>{p.note}</span></div><Wave x={p.x} label={`Waveform: ${p.title}`} /></div>
+    <div><strong>{p.title}</strong><span>{p.note}</span></div><Wave x={p.x} label={`Waveform: ${p.title}`} on={p.on} /></div>
 }
 
 function Chart({ sp, scene, t }: { sp: Spectrum; scene: Scene; t: number[] }) {
@@ -81,6 +90,10 @@ function Chart({ sp, scene, t }: { sp: Spectrum; scene: Scene; t: number[] }) {
 export function App() {
   const [data, setData] = useState<Data>()
   const [check, setCheck] = useState<Check>()
+  const [survey, setSurvey] = useState<Survey>()
+  const [room, setRoom] = useState<Room>()
+  const [real, setReal] = useState<Real>()
+  const [swung, setSwung] = useState<Swing>()
   const [failed, setFailed] = useState('')
   const [sound, setSound] = useState<Sound>(() => sampleSound(0))
   const [scene, setScene] = useState<Scene>(() => sampleScene(0))
@@ -100,7 +113,8 @@ export function App() {
   useEffect(() => {
     const get = async (f: string) => { const r = await fetch(f); if (!r.ok) throw new Error(f); return r.json() }
     get('people.json').then(setData, () => setFailed('The hearing data did not load. Reload the page to try again.'))
-    get('check.json').then(setCheck, () => {})
+    get('survey-check.json').then(setSurvey, () => {})
+    get('check.json').then(setCheck, () => {}); get('assumptions.json').then(setRoom, () => {}); get('real-sounds.json').then(setReal, () => {})
   }, [])
 
   const reset = () => { version.current++; stop(); setPlaying(-1); setFound(undefined); setSearching(false) }
@@ -151,6 +165,15 @@ export function App() {
     return () => { live = false; clearTimeout(id) }
   }, [sound, sp, scene, person, found, levelSet])
 
+  useEffect(() => {
+    if (!sp || !people || !levelSet) return
+    let live = true
+    setSwung(undefined)
+    const id = setTimeout(() => run('swing', { sp, scene, people, target, tone: found?.improves ? found.tone : null, pattern: sound.pattern }).then(w => live && setSwung(w), () => {}), 200)
+    return () => { live = false; clearTimeout(id) }
+  }, [sound, sp, scene, people, target, found, levelSet])
+
+  const median = (g: number, k: number) => { const v = people!.filter(p => p.g === g).map(p => p.t[k]).sort((a, b) => a - b); return (v[(v.length - 1) >> 1] + v[v.length >> 1]) / 2 }
   const toggle = (i: number) => {
     if (playing === i) { stop(); setPlaying(-1); return }
     if (!clips?.[i]) return
@@ -171,6 +194,7 @@ export function App() {
     a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000)
   }
 
+  const openCount = swung?.rows.find(row => row.label === 'Doors')?.now[0]
   const s = r?.sh[target]
   const after = found?.after[target]
   const hears = r && who !== undefined && r.m[who] >= 0
@@ -180,7 +204,8 @@ export function App() {
   return <>
     <header>
       <h1>Unheard</h1>
-      <p>Most beeps are high-pitched, and high pitches are the first thing ageing ears lose. Pick a sound and see who in a sample of {people?.length ?? '…'} people tested by the CDC could not hear it from another room.</p>
+      <div><p className="lead">Designing a timer alert for a kitchen appliance or an app? Check it against the measured hearing of {people?.length ?? '…'} real people before it ships, then find a tone more of them would hear.</p>
+        {people && <p>Pitch matters. To be heard by the typical person aged 70 and over in this CDC sample, a 4000 Hz tone must be {median(3, 4) - median(0, 4)} dB stronger than for the typical under-20. At 500 Hz the gap is {median(3, 0) - median(0, 0)} dB.</p>}</div>
     </header>
     {failed && <p className="error" role="alert">{failed}</p>}
     <main>
@@ -193,21 +218,21 @@ export function App() {
           <input ref={file} type="file" accept="audio/*,.wav,.mp3" onChange={e => upload(e.target.files?.[0])} /></label>
         {problem && <p className="error" role="alert">{problem}</p>}
         {sound.notes.map(n => <p className="warn" key={n}>{n}</p>)}
-        <p className="fine">The samples are generated tones with assumed levels. No real product was measured.</p>
+        <p className="fine">The samples are generated tones, not recordings of products. Their loudness is assumed.</p>
 
         <h2>Room</h2>
         <Slider label="Loudness at 1 metre" unit="dBA" min={40} max={110} value={scene.level} on={v => { change({ level: v }); setLevelSet(true) }}
-          hint="Smoke alarms are about 91, kitchen gadgets 55 to 70. A phone sound-meter app gives a rough reading." />
+          hint="Use an A-weighted reading at 1 m while the sound plays. See Sources for sample levels." />
         <Slider label="Distance" unit="m" min={1} max={30} value={scene.distance} on={v => change({ distance: v })} />
         <Slider label="Closed doors in between" unit="" min={0} max={3} value={scene.doors} on={v => change({ doors: v })} />
-        <Slider label="Background noise" unit="dBA" min={15} max={70} value={scene.noise} on={v => change({ noise: v })} hint="Quiet bedroom about 30, conversation about 60." />
+        <Slider label="Background noise" unit="dBA" min={15} max={70} value={scene.noise} on={v => change({ noise: v })} hint="Assumed steady pink noise at the listener." />
         <details><summary>Room acoustics</summary>
           <Slider label="Drop per doubling of distance" unit="dB" min={0} max={6} step={0.5} value={scene.perDoubling} on={v => change({ perDoubling: v })} hint="6 in open air. Rooms reflect sound, so less is lost indoors." />
           <fieldset><legend>Loss through one closed door, dB</legend>
             {DOOR_FREQS.map((f, i) => <label key={f}>{f} Hz<input type="number" min={0} max={60} value={scene.doorLoss[i]}
               onChange={e => change({ doorLoss: scene.doorLoss.map((v, k) => (k === i ? Math.min(60, Math.max(0, +e.target.value || 0)) : v)) })} /></label>)}
           </fieldset>
-          <p className="fine">Planning values for a light interior door, not a measurement. Replace them if you know yours.</p>
+          <p className="fine">Defaults use mass law for a 7 kg/m² panel with a 10 mm gap underneath. Replace these estimates with measurements if available.</p>
         </details>
       </section>
 
@@ -217,20 +242,29 @@ export function App() {
           <button onClick={() => setLevelSet(true)}>Use {scene.level} dBA</button></section>
         : !r || !s || !person ? !failed && <p role="status">Comparing the sound with each person’s hearing…</p> : <>
           <section aria-label="Who misses it">
-            <h2 className="headline" aria-live="polite" data-testid="headline"><b>{s.missed} of {s.n}</b> people {AGE[target]} could not hear this.</h2>
-            <p className="sub">That is {pct(s.share)} of the group{data!.weighted ? ', weighted to the US population' : ''}; sampling range {range(s)}. {sound.name}, {scene.distance} m away{scene.doors ? ` behind ${scene.doors} closed door${scene.doors > 1 ? 's' : ''}` : ''}.</p>
-            {r.drowned && <p className="warn">The background noise covers this sound, so nobody could hear it, whatever their hearing.</p>}
+            <h2 className="headline" aria-live="polite" data-testid="headline"><b>{s.missed} of {s.n}</b> people {AGE[target]} may miss this sound.</h2>
+            <p className="sub">Estimated share of this group: {pct(s.share)}{data!.weighted ? ' (survey-weighted)' : ''}. {swung ? <strong data-testid="range">Across {swung.rooms} room scenarios it runs from {swung.now[0]} to {swung.now[1]}.</strong> : 'Checking other rooms…'} {openCount !== undefined && <span>With all doors open, {openCount} miss it. </span>}{sound.name}, {scene.level} dBA at 1 m, {scene.distance} m away{scene.doors ? ` behind ${scene.doors} closed door${scene.doors > 1 ? 's' : ''}` : ''}.</p>
+            {r.drowned && <p className="warn">The background noise covers this sound in every modeled band.</p>}
             <p className="legend"><i className="dot" /> hears it <i className="cross">×</i> misses it. Each mark is one real person. Select one to listen as them.</p>
             {GROUPS.map((g, i) => <div className={`group ${i === target ? 'on' : ''}`} key={g} data-testid={`group-${i}`}>
               <button aria-pressed={i === target} onClick={() => { reset(); setTarget(i); setPicked(undefined) }}><strong>{AGE_LABEL[i]}</strong><span>{r.sh[i].missed} of {r.sh[i].n} miss it</span></button>
               <People order={r.orders[i]} m={r.m} picked={who} pick={pick} label={`${AGE_LABEL[i]}: ${r.sh[i].missed} of ${r.sh[i].n} people miss the sound`} />
             </div>)}
-            {!data!.full && <p className="warn">These {people!.length} people come from a small public extract of the CDC survey that appears to favour people who completed most exams. Read the figures as “of these people”, not “of all Americans”.</p>}
+            {!data!.full && <p className="warn">Small US sample · {people!.length} measured audiograms from a public NHANES extract. Most age groups are inferred. Counts are unweighted and cannot represent all Americans.</p>}
+          </section>
+
+          <section aria-label="How much the room matters">
+            <h2>How much depends on the room?</h2>
+            <p>The count moves with the assumptions, so here is each one pushed both ways. The tick marks your current setting.</p>
+            {swung ? <><SwingChart w={swung} now={s.missed} fixed={found?.improves ? after?.missed : undefined} />
+              <p data-testid="rooms">Moving loudness, noise, distance drop and door loss together gives {swung.rooms} rooms: {swung.now[0]} to {swung.now[1]} of {swung.n} miss this sound.
+                {swung.fixed && ` The replacement is missed by ${swung.fixed[0]} to ${swung.fixed[1]}. It reaches more people in ${swung.better} of the ${swung.rooms} rooms, fewer in ${swung.worse}, and ties in ${swung.rooms - swung.better - swung.worse}.`}
+                {swung.now[1] === swung.n && ' In the hardest rooms nobody hears it.'}</p></> : <p role="status">Working through the rooms…</p>}
           </section>
 
           <section aria-label="Listen as one person">
             <h2>Hear it as they would</h2>
-            <div className="who"><p>Person {place + 1} of {order.length} {AGE[target]}, ordered from best to worst at hearing this sound. {hears ? 'They can hear it' : 'They cannot hear it'}, by a margin of {Math.abs(r.m[who]).toFixed(0)} dB.</p>
+            <div className="who"><p>Person {place + 1} of {order.length} {AGE[target]}, ordered from best to worst at hearing this sound. {hears ? 'They can hear it' : 'They cannot hear it'}, in this model, by a margin of {Math.abs(r.m[who]).toFixed(0)} dB.</p>
               <button onClick={() => pick(order[Math.max(0, place - 10)])} disabled={place <= 0}>Better hearing</button>
               <button onClick={() => pick(order[Math.min(order.length - 1, place + 10)])} disabled={place >= order.length - 1}>Worse hearing</button></div>
             {player(0, 'Healthy young hearing', 'The sound as it is')}
@@ -263,11 +297,37 @@ export function App() {
 
       <section className="check-claim" aria-label="Check the figures">
         <h2>Check the figures</h2>
-        {check ? <><p>A separate Python program reads the hearing table and the WAV files and works out every figure again. At the starting settings, <b>{check.rows.filter(q => q.same).length} of {check.rows.length}</b> match the app. Run it yourself with <code>python scripts/check_claim.py</code>.</p>
+        {check ? <><p>A separate Python program reads the hearing table and the WAV files and works out every figure again. At the starting settings, <b>{check.rows.filter(q => q.same).length} of {check.rows.length}</b> match the app, and so do all {check.roomRanges} room ranges. Both follow the same written method, and use the same table and WAVs. Agreement checks the arithmetic. It cannot establish real-world accuracy. Run it yourself with <code>python scripts/check_claim.py</code>.</p>
           <div className="scroll"><table><thead><tr><th>Sound</th><th>People 70 and over</th><th>App: miss it</th><th>Python: miss it</th></tr></thead>
             <tbody>{check.rows.filter(q => q.group === '70 and over').map(q => <tr key={q.sound}><td>{q.sound}</td><td>{q.n}</td><td>{q.app}</td><td>{q.python}</td></tr>)}</tbody></table></div>
-          <p>Does the fix only suit the people it was chosen on? For the {check.holdout.sound.toLowerCase()}, the tone was chosen using a random half of the 70 and over group and scored on the other half, {check.holdout.splits} times. The share missing fell by {Math.round(check.holdout.gain * 100)} points on average, and by at least {Math.floor(check.holdout.worst * 100)}.</p></>
+          <p>In a separate test of sine and square tones for the {check.holdout.sound.toLowerCase()}, the tone was chosen using a random half of the 70 and over group and scored on the other half, {check.holdout.splits} times. The share missing fell by {Math.round(check.holdout.gain * 100)} percentage points on average, and by at least {Math.floor(check.holdout.worst * 100)}. These splits reuse the same sample and room. They provide no external validation.</p></>
           : <p>Check results are not in this build. Run <code>python scripts/check_claim.py</code>.</p>}
+      </section>
+      {room && <section className="wide" aria-label="Checks from outside the model">
+        <h2>Is the method believable?</h2>
+        <p><strong>The room.</strong> A second calculation uses the same door physics with sound reflecting between two furnished rooms instead of a fixed distance drop. That calculation has <strong>{room.missedCalculated} of {room.n}</strong> people aged 70 and over missing the timer; the app says {room.missedModel}. Across {room.rooms} combinations of door weight, gap, room size and echo it gives {room.missedRange[0]} to {room.missedRange[1]}. The replacement is missed by {room.fixedCalculated} ({room.fixedRange[0]} to {room.fixedRange[1]}), against {room.fixedModel ?? '…'} in the app.</p>
+        <div className="scroll"><table><thead><tr><th>Sound lost on the way, dB</th>{room.hz.map(h => <th key={h}>{h} Hz</th>)}</tr></thead><tbody>
+          <tr><td>This app</td>{room.model.map((v, i) => <td key={i}>{v}</td>)}</tr><tr><td>Room acoustics</td>{room.calculated.map((v, i) => <td key={i}>{v}</td>)}</tr>
+          <tr><td>Lowest to highest</td>{room.low.map((v, i) => <td key={i}>{v}–{room.high[i]}</td>)}</tr></tbody></table></div>
+        <p><strong>Hearing in the sample.</strong> For {room.hearingLoss.over25} of {room.hearingLoss.n} people aged 70 and over ({pct(room.hearingLoss.share)}), the average threshold exceeds 25 dB HL across 500, 1000, 2000 and 4000 Hz, taking the better ear at each pitch.</p>
+        {room.knownAge && survey && <p data-testid="age-check"><strong>Checking published ages.</strong> The 2017–18 extract has {survey.n} people confirmed to be 70 or older with complete thresholds. The model flags {survey.missed} for the timer and {survey.fixed} for its replacement. It flags {survey.yes.missed} of {survey.yes.n} who reported serious hearing difficulty and {survey.no.missed} of {survey.no.n} who did not. This survey question (DLQ010) measures general difficulty. Nobody was asked to listen to this timer.</p>}
+      </section>}
+      {real && !data?.full && <section className="wide" aria-label="Real product sounds">
+        <h2>Tried on real product sounds</h2>
+        <p>These are the {real.sounds.length} alert sounds that ship with {real.system}, read from the original files and set to the kitchen timer’s loudness and room. A notification designer can compare the in-band frequencies of real alerts here. At the same loudness the 4000 Hz timer is missed by {room?.missedModel ?? '…'}, and the best tone found by {real.best.missed}.</p>
+        <div className="scroll"><table><thead><tr><th>macOS sound</th><th>Strongest pitch from 500 Hz up</th><th>People 70 and over who miss it</th></tr></thead>
+          <tbody>{real.sounds.map(q => <tr key={q.name}><td>{q.name}{q.lowShare > 0.5 ? ' *' : ''}</td><td>{q.peak} Hz</td><td>{q.lowShare > 0.5 ? 'at most ' : ''}{q.missed[3]} of {q.n[3]}</td></tr>)}</tbody></table></div>
+        <p className="fine">* Most of this sound is below 500 Hz, which the CDC did not test and this model ignores, so the true count may be much lower. These are sound files, not recordings of a speaker in a room. They belong to Apple and are not included here.</p>
+      </section>}
+      <section className="wide" aria-label="Research and earlier work">
+        <h2>What already exists</h2>
+        <ul>
+          <li><strong>The 520 Hz alarm.</strong> Bruck and Thomas tested alarms on sleeping adults who are hard of hearing. A 520 Hz square wave woke more of them than the usual high-pitched tone. The US fire alarm code, NFPA 72, now asks for a low-frequency signal in sleeping areas of many buildings. Unheard estimates awake detection. The waking study cannot validate that estimate.</li>
+          <li><strong>Standards for product beeps.</strong> ISO 24500 and ISO 24501 cover the pitch, pattern and loudness of consumer product signals for older people. ISO 7029 gives typical hearing by age.</li>
+          <li><strong>How common hearing loss is.</strong> Lin, Niparko and Ferrucci (2011) used NHANES to estimate US prevalence of hearing loss in both ears. Their national estimates use survey weights.</li>
+        </ul>
+        <p><strong>What Unheard adds:</strong> standards and studies give a rule or an average. Unheard takes your own sound and your own room, counts the real audiograms that miss it, lets you listen as one of them, and hands you a replacement file.</p>
+        <p className="fine">References were written from the AI builder’s knowledge, without opening the papers. Full details are in the README.</p>
       </section>
       <section className="limits" aria-label="Limits and sources">
         <h2>Limits</h2>
@@ -275,15 +335,16 @@ export function App() {
           <li>This is a screening estimate. It is not a safety certification, a medical test or advice to change a life-safety alarm, which must follow its own standards.</li>
           <li>It estimates whether an awake, attentive person could detect a sound. It does not say who would wake up, notice it or know what it means.</li>
           <li>US survey participants only, without hearing aids, and only 500 to 8000 Hz.</li>
-          {!data?.full && <li>{people?.length ?? 'The'} participants from a public extract with 100 rows per survey cycle, not survey-weighted. The oldest group is probably healthier than average, because the extract appears to favour complete exams. The full CDC files can be loaded with one script.</li>}
-          <li>Sampling ranges cover chance only, not the room assumptions. Beeps shorter than about 0.2 seconds are harder to hear than this model says.</li>
+          {!data?.full && <li>{people?.length ?? 'The'} participants from a public extract with 100 rows per survey cycle, not survey-weighted. Selection may favor complete exams. The optional full-file importer has only been tested on transport fixtures and package extracts.</li>}
+          <li>The room ranges above cover the assumptions we varied, not every possible room. Beeps shorter than about 0.2 seconds are harder to hear than this model says.</li>
         </ul>
         <h2>Sources</h2>
         <ul>
           <li>Hearing: CDC/NCHS National Health and Nutrition Examination Survey (NHANES) audiometry{data ? `, ${data.cycles[0].slice(0, 4)} to ${data.cycles.at(-1)!.slice(5)}` : ''}. The CDC does not endorse this project.</li>
           {!data?.full && <li>Extract: nhanes-helpy 1.0.0 by Christopher Hereau, CC BY 4.0, reshaped here. Ages checked with nhanes 0.5.1, MIT.</li>}
           <li>Threshold of hearing: ISO 226 and ISO 389-7 free-field values. Loudness weighting: IEC 61672. Hearing filters: Glasberg and Moore, 1990.</li>
-          <li>Door loss, sample loudness and indoor distance drop are assumptions, so you can change all of them.</li>
+          <li>Door loss uses the mass law and parallel sound paths described by Bies and Hansen, Engineering Noise Control. We assume {PER_DOUBLING} dB per doubling between the furnished-room estimate of 3 dB (Schultz, 1985) and free-field spreading of 6 dB.</li>
+          <li>Generated samples use reference levels as scenarios. The alarm pair uses UL 217’s 85 dBA at 10 feet converted to {SAMPLES[1].level} dBA at 1 m. The timer borrows the ISO 7731 danger-signal benchmark of {SAMPLES[0].level} dBA. The other two start at conversational level ({SAMPLES[2].level} dBA, NIDCD). These are neither product measurements nor compliance tests.</li>
         </ul>
       </section>
     </main>

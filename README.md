@@ -1,61 +1,98 @@
 # Unheard
 
-**Who can't hear your alarm?** Pick or upload a beep, describe the room, and see which of 709 people with hearing measured by the CDC could not detect it. Listen as one of them, then search for a tone at the same dBA that reaches more people and download it.
+[Open the local demo after running ./run.sh](http://localhost:8000/) · [Watch the 95-second captioned video with sound](media/demo.mp4) · [Listen screen](media/listen.png) · [Small-buzzer result](media/fix.png)
 
-Entry for FRONTIER//26, SHIP track.
+**Who might miss your timer?** Unheard helps an appliance engineer or app sound designer check an alert before shipping it. Pick a generated sample or load a WAV or MP3, adjust the room, listen through one anonymous audiogram, and export a replacement at the same modeled dBA.
 
-At the starting settings (4000 Hz kitchen timer, 65 dBA at 1 m, 5 m away, one closed door, 35 dBA background):
+[![The generated timer falls below the modeled detection threshold for 208 of 292 older participants. The same page shows the range across different rooms.](media/result.png)](media/demo.mp4)
 
-| | Under 20 | 20–39 | 40–69 | 70 and over |
-|---|---|---|---|---|
-| Miss the timer | 1 of 158 | 3 of 98 | 14 of 161 | **208 of 292** |
+FRONTIER//26 · SHIP · Solo project. The demo is local. No public deployment was made in this sandbox.
 
-The best replacement tried, a 500 Hz square wave at the same dBA, is missed by **27 of 292** people aged 70 and over. If only a small buzzer fits (2000 Hz and up), the best is missed by 99 of 292. These are model estimates for the people in this sample, not for all Americans.
+## Run and test
 
-## Run it
-
-Needs Node 22.18 or newer. Tests also need Python 3.12 or newer and Chrome.
+Use Node.js 22.18+ with npm and Bash. For the checks, use Python 3.14 with pip and venv. The first setup needs npm and PyPI access. No model, account, database or API key is needed.
 
 ```sh
-./run.sh              # http://localhost:8000, or PORT=9000 ./run.sh
-./test.sh             # installs what it needs in this folder, runs every test
+./run.sh                       # http://localhost:8000
+PORT=12416 ./run.sh            # alternative local port
+./test.sh                      # from a clean checkout, no running server required
 ```
 
-The first run downloads packages; after that `run.sh` works offline. There is no server code, account, API key or AI model at run time. Audio you upload stays in the browser. `npm run build` writes a static site to `dist/` that any static host can serve.
+Run one server at a time. Stop it with Ctrl+C. The demo works offline after installation. All audio decoding, spectrum analysis, playback, search and export happen locally. The scripts keep dependencies and caches in this folder. The static site in `dist/` can be served under a subdirectory.
 
-`./test.sh` always drives the whole page in a simulated browser (jsdom), then repeats it in a real one. If no real browser can start, it says so and still passes; `REQUIRE_BROWSER=1 ./test.sh` makes that a failure.
+The test script rebuilds the figures, checks the source packages from PyPI against [pinned hashes](data/sources.sha256), runs Python and TypeScript tests, builds the app and drives a real browser with Playwright. It tries installed Chrome, Chromium or Edge, then QtWebEngine from PyPI. Browser startup failure fails the suite. The local browser checks use ports 12411 and 12419 by default. Set `TEST_PORT` and `CDP_PORT` if needed. On systems without the Apple sounds, the original audio recount is unavailable and the stored comparison remains visible.
 
-## Check the figures
+## Try the kitchen timer
+
+Start with low playback volume. Select the generated 4000 Hz timer and the 70+ group. Compare the two play buttons under **Hear it as they would**. Select **Find a better sound** to hear both versions and download the WAV. Try opening the door or enabling the tiny buzzer constraint.
+
+The starting scenario uses 65 dBA at 1 m, a listener 5 m away, one closed door and a 35 dBA background. These are modeled misses among participants in a **small unweighted US extract**. Most age groups were inferred.
+
+| Generated sound | Under 20 | 20–39 | 40–69 | 70 and over | 70+ across 81 scenarios |
+|---|---|---|---|---|---|
+| 4000 Hz timer | 1 of 158 | 3 of 98 | 14 of 161 | **208 of 292** | 169 to 292 |
+| 560 Hz replacement | 1 of 158 | 1 of 98 | 0 of 161 | **36 of 292** | 13 to 292 |
+
+With all doors open, the timer count drops to **83 of 292**. A second closed door takes it to 292. The scenario grid varies source level, background, distance drop and loss per door while holding door count fixed. The replacement improves the count in 76 scenarios and ties in the remaining 5. Restricting the search to 2000 Hz and above gives 141 misses under the starting assumptions.
+
+| Listen to a simulation | Restrict the speaker range |
+|---|---|
+| ![Playback and threshold plot](media/listen.png) | ![Small-buzzer result and WAV download](media/fix.png) |
+
+## What the checks establish
+
+[App results](public/app-results.json) · [Python recount](public/check.json) · [Room calculations](public/assumptions.json) · [Age check](public/survey-check.json) · [Product sounds](public/real-sounds.json) · [Equations](SPEC.md)
+
+- **Arithmetic.** The Python and TypeScript implementations agree on 60 group results and 10 room ranges. Both use the same extracted survey data, app-generated WAVs and written equations. Shared errors remain possible.
+- **Stability within this sample.** Python separately generates sine and square candidates. It selects one using half of the older group and scores the other half. Across 200 seeded splits, the average modeled reduction is 58.9 percentage points and the smallest is 52.1. The same people and assumed room recur across splits. There is no external validation.
+- **Room sensitivity.** A second calculation shares the door model and replaces the distance rule with direct and reverberant sound. It gives 208 timer misses and 40 replacement misses. Varying panel mass, gap, volume and reverberation gives 190–237 and 27–91 respectively. Neither room has been measured.
+- **Published ages.** A separate join of the 2017–18 package files finds 37 people aged 70+ with complete thresholds. Of these, 29 miss the timer in the model and 4 miss the replacement. The timer count includes 13 of 13 reporting serious hearing difficulty and 16 of 24 reporting none (NHANES DLQ010). That question concerns everyday hearing. No participant heard these demo sounds as part of the study.
+- **Real product example.** For a designer selecting a desktop notification, we analyzed 14 actual macOS 27.3 alert files at the timer's assumed level and room. The model flags 41 of 292 for Ping and 61 for Sosumi. Five alerts have most of their energy below the modeled range. Their counts may substantially overstate misses. These are shipped audio files. No physical speaker was recorded and no listener or professional provided feedback.
+
+After `./test.sh`, the individual commands on a standard checkout are
 
 ```sh
-node scripts/results.ts                    # the app's engine, writes public/app-results.json and the WAV files
-.venv/bin/python scripts/check_claim.py    # separate numpy version, reads the raw table and the WAVs
+.venv/bin/python scripts/extract_from_packages.py
+.venv/bin/python scripts/build_people.py
+node scripts/results.ts
+node scripts/real_sounds.ts
+.venv/bin/python scripts/check_assumptions.py
+.venv/bin/python scripts/check_survey.py
+.venv/bin/python scripts/check_claim.py
 ```
 
-The Python program shares no code with the app; both follow [SPEC.md](SPEC.md). All 60 figures match. It also picks a tone using a random half of the 70+ group and scores it on the other half, 200 times: the share missing the timer fell by 62 points on average and by at least 54.
+The test script handles restricted macOS paths automatically. To record again on a machine with Chrome and ffmpeg, run `node scripts/make_video.mjs` after the build. The recorder captures the page, adds captions and mixes the same worker-generated clips.
 
-## The data, and its limits
+## Evidence and prior work
 
-- **Real people, small sample.** CDC's site was not reachable during the build, so the audiograms come from the `nhanes-helpy` 1.0.0 package on PyPI, which holds 100 examination rows per NHANES cycle copied from the CDC files. `scripts/extract_from_packages.py` rebuilds `data/nhanes_extract.csv` and checks the download hashes.
-- **Not representative.** The rows appear to favour people who completed most exams, so the oldest group is probably healthier than average. No survey weights are applied.
-- **Age groups are inferred for most people.** The rows have no age, but each cycle offered audiometry, and certain other exams, only to certain ages. 188 people whose group could not be proved are left out. The 70+ marker agrees with all 40 known 2017–2018 ages it could be checked against. Known ages supply 53 of the under-20s. The 20–39 group is mostly people under 35.
-- 9 more people are left out because a frequency is missing in both ears.
-- **Use the full CDC files:** run `.venv/bin/python scripts/build_from_cdc.py`, then `./test.sh`. This gives exact ages and survey weights. It has been tested only on made-up transport files, not on the real CDC downloads. The figures in this README would then need updating.
+- **Low-frequency alarms.** Bruck and Thomas, *Waking effectiveness of alarms for adults who are hard of hearing* (Fire Protection Research Foundation, 2007), compared a 520 Hz square wave with a high-frequency signal during sleep. NFPA 72 covers low-frequency signals in certain sleeping areas. The demo's awake detection model cannot confirm waking effectiveness.
+- **Age and product signals.** ISO 24500:2010 and ISO 24501:2010 address accessible consumer product signals and their levels. ISO 7029 describes hearing thresholds by age. Unheard lets a designer apply a recording to individual audiograms, vary the room and export a candidate for testing.
+- **Prevalence.** Lin, Niparko and Ferrucci, [Hearing loss prevalence in the United States](https://doi.org/10.1001/archinternmed.2011.506) (2011), estimated national prevalence using NHANES. In this extract, 175 of 292 older participants have a mean above 25 dB HL across 500, 1000, 2000 and 4000 Hz using the better ear at each frequency. That calculation can switch ears and does not reproduce a clinical better-ear pure-tone average.
 
-## Limits of the model
+### Where the settings come from
 
-- A screening estimate. Not a safety certification, medical test or advice to change a life-safety alarm.
-- Estimates whether an awake, attentive person could detect a sound, not whether they would wake, notice or understand it.
-- Door loss, sample loudness, background noise and the 4 dB drop per doubling of distance are planning assumptions without a cited source. All can be changed on the page.
-- Only 500–8000 Hz. The winning tone often sits at 500 Hz, the edge of what was tested, so a lower one might do better or worse.
-- Matching dBA does not mean a given speaker can produce both sounds equally well.
-- The listening simulation lowers each frequency by the person's hearing loss. Real hearing loss also distorts sound.
-- Nobody has tried this in a user study, and no real product was measured.
+| Input | Basis and limits |
+|---|---|
+| Closed door | Field-incidence mass law and parallel transmission paths, Bies and Hansen, *Engineering Noise Control*. The assumed 7 kg/m² panel and 10 mm gap under a 2 m door yield rounded losses of 20, 22, 23, 23 and 23 dB from 500 to 8000 Hz. See [the calculation](scripts/check_assumptions.py). |
+| Distance | Geometric spreading gives about 6 dB per doubling outdoors. Schultz (1985), *Relationship between sound power level and sound pressure level in dwellings and offices*, ASHRAE Transactions 91(1), gives roughly 3 dB per doubling indoors. The demo uses an adjustable 4 dB between those bounds. |
+| Timer | ISO 7731:2003 uses 65 dBA as a reception-area benchmark for danger signals. We borrow it for a generated 1 m scenario. It is no specification for a kitchen timer. |
+| Alarm and low square | UL 217 smoke alarm reference of 85 dBA at 10 feet, converted using the initial distance rule to 91 dBA at 1 m. Both signals use the same starting level. |
+| Medical and washer examples | 60 dBA, the lower end of normal conversation in the [NIDCD noise guide](https://www.nidcd.nih.gov/health/noise-induced-hearing-loss). This is a comparison level only. |
+| Background | 35 dBA of steady pink noise is an adjustable example. Uploaded files carry no calibrated level. Enter a measured on-sound level at 1 m when available. |
 
-## Credits and disclosures
+The literature and standards above are background references from model knowledge. Their full texts could not be checked here. No sample level is a device measurement. Equal dBA cannot guarantee equivalent perceived loudness or output from a specific speaker.
 
-- **Built with AI:** Claude, through Claude Code, wrote most of the code and text.
-- **Data:** CDC/NCHS NHANES audiometry, 1999–2012 and 2015–2020 (public domain; no CDC endorsement). Extract from [nhanes-helpy](https://pypi.org/project/nhanes-helpy/) by Christopher Hereau, CC BY 4.0, reshaped. Ages checked with [nhanes](https://pypi.org/project/nhanes/), MIT.
-- **Method:** ISO 226 / ISO 389-7 thresholds of hearing (values cross-checked against the table in the MIT-licensed pyclarity package), IEC 61672 A-weighting, Glasberg & Moore (1990) auditory filters, Wilson intervals.
-- **Software:** React, Vite, TypeScript, Vitest, Testing Library, jsdom, Playwright, numpy, pandas, pyreadstat, pytest. Font: Atkinson Hyperlegible, SIL Open Font License.
-- **Sounds:** all samples are generated by `src/engine.ts`.
+## Survey provenance and limits
+
+CDC/NCHS NHANES audiometry, via [nhanes-helpy 1.0.0](https://pypi.org/project/nhanes-helpy/1.0.0/) by Christopher Hereau (CC BY 4.0, reshaped) and [nhanes 0.5.1](https://pypi.org/project/nhanes/0.5.1/) (MIT, age and questionnaire check). Public US survey data, no CDC endorsement.
+
+- The extract contains 100 exam rows per cycle. Retained records come from 1999–2000, 2001–02, 2003–04, 2005–06, 2007–08, 2009–10, 2015–16, 2017–18 and 2017–March 2020. Duplicate survey IDs are removed. None of the 2011–12 candidates had sufficient evidence for the age split.
+- Most groups follow from exam eligibility and age-specific markers. The rule agreed with all 40 overlapping known ages checked. We excluded 188 uncertain age groups and 9 incomplete audiograms, leaving 709. Selection may favor complete exams. The 20–39 group skews young.
+- Full CDC transport files were unavailable. The optional `scripts/build_from_cdc.py` can read locally supplied AUX and DEMO files under `data/cdc/` or fetch them where CDC access is allowed. It uses reported ages (some top-coded) and pooled examination or audiometry subsample weights. Its XPT reader was tested on generated fixtures and its age join on real package rows. The complete CDC pipeline and population weights remain unverified. Running it and then `./test.sh` replaces the sample results, making the figures and media here obsolete.
+- This is a screening estimate for an attentive person without hearing aids, limited to 500–8000 Hz. It cannot predict waking, understanding, attention or individual safety. Playback approximates loss by attenuating frequencies. There has been no trial, clinical validation or safety certification. Never use the results to modify a life-safety alarm.
+
+## Credits
+
+Claude Code produced the earlier implementation and text. OpenAI Codex revised the model, data checks, browser setup, documentation and demo. No AI service runs in the app. See [REUSED.md](REUSED.md).
+
+React, Vite, TypeScript, Vitest, Testing Library, jsdom, Playwright, NumPy, pandas, pyreadstat, pytest and PySide6 QtWebEngine (LGPL, tests only). Atkinson Hyperlegible is distributed under the SIL Open Font License. ffmpeg encodes the demo. The app generates all samples in `src/engine.ts`. Apple owns the macOS sound files and only derived measurements are included. The model draws on ISO 226 and ISO 389-7 free-field hearing thresholds, IEC 61672 A-weighting and Glasberg and Moore (1990) auditory filters.

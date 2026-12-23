@@ -4,7 +4,8 @@ Reads the audiogram table and the WAV files, follows SPEC.md with numpy, and com
 count with public/app-results.json. Also asks whether the fix survives on people it was not
 chosen on. Exits non-zero on any mismatch. Writes public/check.json for the page.
 """
-import csv, json, sys, wave
+import csv, itertools, json, sys, wave
+from functools import lru_cache
 from pathlib import Path
 import numpy as np
 
@@ -46,6 +47,7 @@ def load_people(path):
     return t[ok], g, np.round(w, 2)
 
 
+@lru_cache(None)
 def spectrum(path):
     with wave.open(str(path)) as f:
         fs = f.getframerate(); x = np.frombuffer(f.readframes(f.getnframes()), "<i2") / 32768
@@ -67,14 +69,25 @@ def spectrum(path):
     return np.array(fc), np.array(lv)
 
 
+@lru_cache(None)
+def pink_a():
+    lf = np.linspace(np.log(20), np.log(20000), 20001)
+    return np.trapezoid(a_gain(np.exp(lf)), lf)
+
+
 def margins(t, wav, s):
     f, lv = spectrum(wav)
     at_ear = lv + s["level"] - s["perDoubling"] * np.log2(s["distance"]) - s["doors"] * loginterp(f, DOOR_HZ, s["doorLoss"])
-    lf = np.linspace(np.log(20), np.log(20000), 20001)
-    pink_a = np.trapezoid(a_gain(np.exp(lf)), lf)
-    noise = s["noise"] - 10 * np.log10(pink_a) + 10 * np.log10(24.7 * (0.00437 * f + 1) / f)
+    noise = s["noise"] - 10 * np.log10(pink_a()) + 10 * np.log10(24.7 * (0.00437 * f + 1) / f)
     limit = np.array([loginterp(f, HZ, row) for row in t]) + loginterp(f, ISO_F, ISO_DB)
     return (at_ear - np.maximum(limit, noise)).max(axis=1)
+
+
+def rooms(s):
+    """SPEC.md section 9: every mix of three loudness, noise, distance-drop and door values."""
+    door = np.array(s["doorLoss"], float)
+    for l, q, d, o in itertools.product((-5, 0, 5), (-10, 0, 10), (3, s["perDoubling"], 6), (-5, 0, 5)):
+        yield {**s, "level": s["level"] + l, "noise": s["noise"] + q, "perDoubling": d, "doorLoss": np.maximum(0, door + o)}
 
 
 def holdout(t, g, s, base, candidates, rounds=200):
@@ -119,12 +132,21 @@ def main():
                 rows.append({"sound": label, "group": grp, "n": int(i.sum()), "app": a["missed"], "python": mine, "same": same})
                 if grp == "70 and over" or not same:
                     print(f"{'ok ' if same else 'BAD'} {label:42} {grp}: app {a['missed']}/{a['n']}, python {mine}/{int(i.sum())}")
+    old, swings = t[g == "70 and over"], 0
+    for r in app:
+        for fix in (r["fix"], r["smallFix"]):
+            a, b = (np.array([(margins(old, ROOT / "public" / "samples" / f, c) < 0).sum() for c in rooms(r["scene"])]) for f in (r["file"], fix["file"]))
+            mine = [len(a), [a.min(), a.max()], [b.min(), b.max()], (b < a).sum(), (b > a).sum()]
+            theirs = [fix["swing"][k] for k in ("rooms", "now", "fixed", "better", "worse")]
+            swings += 1
+            if mine != theirs: bad += 1; print("BAD room range", r["name"], fix["name"], mine, theirs)
+    print(f"{swings} room-range results checked over {len(a)} rooms each")
     timer = app[0]
     gain, worst, opt = holdout(t, g, timer["scene"], ROOT / "public" / "samples" / timer["file"], make_tones(ROOT / ".cache" / "tones"))
-    print(f"{len(rows) - bad} of {len(rows)} figures match")
+    print(f"{sum(r['same'] for r in rows)} of {len(rows)} figures match")
     print(f"Hold-out, {timer['name']}: tone chosen on half the 70+ group cuts the share missing by {gain:.1%} on the other half "
           f"(smallest of 200 splits {worst:.1%}; optimism {opt:.1%})")
-    (ROOT / "public" / "check.json").write_text(json.dumps({"rows": rows, "holdout": {"sound": timer["name"], "gain": gain, "worst": worst, "optimism": opt, "splits": 200}}, indent=1))
+    (ROOT / "public" / "check.json").write_text(json.dumps({"rows": rows, "roomRanges": swings, "holdout": {"sound": timer["name"], "gain": gain, "worst": worst, "optimism": opt, "splits": 200}}, indent=1))
     sys.exit(1 if bad else 0)
 
 

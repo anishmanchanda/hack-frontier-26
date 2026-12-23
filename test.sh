@@ -1,34 +1,47 @@
 #!/usr/bin/env bash
-# Installs what it needs inside this folder and runs every automated test.
 set -euo pipefail
-# Python wheels and Node packages stay in this folder.
 cd "$(dirname "$0")"
-export npm_config_cache="$PWD/.cache/npm" PIP_CACHE_DIR="$PWD/.cache/pip" PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/browsers" PIP_DISABLE_PIP_VERSION_CHECK=1
-if [ ! -f node_modules/.package-lock.json ] || [ package-lock.json -nt node_modules/.package-lock.json ]; then
-  npm ci --no-fund --no-audit; touch node_modules/.package-lock.json
-fi
-[ -x .venv/bin/python ] || python3 -m venv .venv
-.venv/bin/python -c 'import numpy, pandas, pyreadstat, pytest' 2>/dev/null || .venv/bin/pip install -q -r requirements-dev.txt
+source scripts/setup.sh
 
-.venv/bin/python scripts/build_people.py
+# Framework Python on macOS can also fail to resolve a venv under a restricted
+# parent. Use that environment's base interpreter and local packages in that case.
+install_python() {
+  local dir=$1 imports=$2 requirements=$3 base site
+  if [ ! -x "$dir/bin/python" ]; then
+    python3 -m venv --without-pip "$dir"
+  fi
+  if "$dir/bin/python" -V >/dev/null 2>&1; then
+    python_cmd=("$dir/bin/python")
+    if ! "${python_cmd[@]}" -c "$imports" 2>/dev/null; then
+      "${python_cmd[@]}" -m ensurepip
+      "${python_cmd[@]}" -m pip install -q -r "$requirements"
+    fi
+  else
+    base=$(sed -n 's/^executable = //p' "$dir/pyvenv.cfg")
+    if [ ! -x "$base" ]; then base=python3; fi
+    site="$PWD/$dir/lib/$("$base" -c 'import sys;print("python%d.%d"%sys.version_info[:2])')/site-packages"
+    python_cmd=(env "PYTHONPATH=$site" PYTHONNOUSERSITE=1 "$base")
+    "${python_cmd[@]}" -c "$imports" 2>/dev/null || "$base" -m pip install --target "$site" -q -r "$requirements"
+  fi
+}
+
+install_python .venv 'import numpy, pandas, pyreadstat, pytest' requirements-dev.txt
+"${python_cmd[@]}" scripts/build_people.py
 node scripts/results.ts
-pids=()
-.venv/bin/python scripts/check_claim.py & pids+=($!)
-.venv/bin/python -m pytest -q tests/py & pids+=($!)
-npm run --silent test:unit & pids+=($!)
-fail=0; for p in "${pids[@]}"; do wait "$p" || fail=1; done
-[ $fail = 0 ] || { echo "TESTS FAILED"; exit 1; }
-
-npm run --silent build
-code=0; node tests/browser.mjs || code=$?
-if [ $code = 77 ] && curl -sI -m 5 -o /dev/null https://cdn.playwright.dev/ 2>/dev/null; then
-  echo "Trying to download a test browser into .cache/browsers"
-  code=0; if node node_modules/playwright/cli.js install chromium; then node tests/browser.mjs || code=$?; else code=77; fi
+node scripts/real_sounds.ts
+"${python_cmd[@]}" scripts/check_assumptions.py
+if [ ! -f data/nhanes_full.csv ]; then "${python_cmd[@]}" scripts/check_survey.py; fi
+"${python_cmd[@]}" scripts/check_claim.py
+"${python_cmd[@]}" -m pytest -q tests/py
+node node_modules/vitest/vitest.mjs run --configLoader native
+build_demo
+code=0
+node tests/browser.mjs || code=$?
+if [ "$code" = 77 ]; then
+  echo 'Trying the Chromium inside QtWebEngine from PyPI.'
+  install_python .cache/qt 'import PySide6.QtWebEngineWidgets' requirements-browser.txt
+  "${python_cmd[@]}" tests/qt_browser.py "${CDP_PORT:-12419}" node tests/browser.mjs
+elif [ "$code" != 0 ]; then
+  exit "$code"
 fi
-if [ $code = 77 ]; then
-  echo "NOT RUN: the real-browser tests, because no browser could start here. Install Chrome to run them."
-  [ "${REQUIRE_BROWSER:-}" = 1 ] && exit 1
-  echo "ALL OTHER TESTS PASSED, including the page test in a simulated browser."; exit 0
-fi
-[ $code = 0 ] || { echo "BROWSER TESTS FAILED"; exit 1; }
 echo "ALL TESTS PASSED"

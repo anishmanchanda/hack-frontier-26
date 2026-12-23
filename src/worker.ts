@@ -1,9 +1,11 @@
-import { analyse, findBetter, RATE, SoundError, synth, throughEars } from './engine.ts'
+import { analyse, findBetter, RATE, SoundError, swing, synth, throughEars } from './engine.ts'
 import type { Pattern, Person, Scene, Spectrum, Tone } from './engine.ts'
 
 const jobs = {
   analyse: (a: { x: Float32Array }) => analyse(a.x, RATE),
   find: (a: { sp: Spectrum; scene: Scene; people: Person[]; target: number; small: boolean; pattern: Pattern }) => findBetter(a.sp, a.scene, a.people, a.target, a.small, a.pattern),
+  swing: (a: { sp: Spectrum; scene: Scene; people: Person[]; target: number; tone: Tone | null; pattern: Pattern }) =>
+    swing(a.sp, a.scene, a.people, a.target, a.tone ? analyse(synth(a.tone, a.pattern), RATE) : undefined),
   /** Source and simulated sound; the replacement is matched to the original's dBA. One gain for all four keeps them comparable. */
   simulate: (a: { x: Float32Array; sp: Spectrum; scene: Scene; t: number[]; tone: Tone | null; pattern: Pattern }) => {
     const out = [a.x, throughEars(a.x, RATE, a.sp, a.scene, a.t)]
