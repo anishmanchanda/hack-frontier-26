@@ -27,7 +27,7 @@ ERB = 24.7·(0.00437 f + 1) Hz at the band frequency exceeds the band's level.
 **7. Decision.** A person can detect the sound if any band is at or above both their threshold and the noise.
 Margin = the largest value over bands of level − max(threshold, noise).
 
-**8. Shares.** Share missing = weight of people with margin < 0 ÷ weight of the group. Weights are all 1 for the bundled headline. A separate comparison uses only 1999–2004 records with matching subsample weights, as detailed in README.md.
+**8. Shares.** Share missing = weight of people with margin < 0 ÷ weight of the group. Weights are all 1 for the bundled headline. A separate comparison uses only 1999–2004 records with matching subsample weights, as detailed in CHECKS.md.
 Interval = Wilson 95 % with n = (Σw)²/Σw².
 
 **9. Room range.** Recount the 70+ group over every mix of level −5/0/+5 dB, background noise −10/0/+10 dB, distance drop 3/current/6 dB
@@ -48,7 +48,7 @@ next room by door loss − 10·log10(door area / A); A = 0.161·V/T60.
 
 ### Default assumptions and sensitivity
 
-For each octave centre in the door table, use a 7 kg/m² panel and an open fraction of 0.010 / 2.0. For mass-law loss L, the composite transmission is (1 − open fraction) × 10^(−L/10) + open fraction. Round −10 log10(transmission) to the nearest dB. The alternate room calculation uses unrounded values. Both share that assumption. The default distance drop of 4 dB per doubling is between furnished-room and free-field reference cases. The source levels are scenario inputs. [README.md](README.md) lists their references.
+For each octave centre in the door table, use a 7 kg/m² panel and an open fraction of 0.010 / 2.0. For mass-law loss L, the composite transmission is (1 − open fraction) × 10^(−L/10) + open fraction. Round −10 log10(transmission) to the nearest dB. The alternate room calculation uses unrounded values. Both share that assumption. The default distance drop of 4 dB per doubling is between furnished-room and free-field reference cases. The source levels are scenario inputs. [CHECKS.md](CHECKS.md) lists their references.
 
 Room ranges are unweighted counts with door count held fixed. The open-door and extra-door comparisons vary that count separately. The Wilson calculation in the engine is not displayed as a confidence interval for the nonrandom extract. The 2017–18 age check joins the packaged exam rows with published ages, reuses step 7 and summarizes the answers to DLQ010 separately. DLQ010 is never an input to the detection model.
 

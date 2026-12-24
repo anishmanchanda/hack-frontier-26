@@ -1,0 +1,10 @@
+{"steps": [
+  {"say": "This kitchen timer beeps at 4000 hertz. Unheard is for a designer who wants to know who might miss it before it ships.", "do": "goto", "text": "/"},
+  {"say": "The model says 153 of 220 people aged 70 and over in this small US sample may miss it, five metres away behind a closed door.", "do": "wait", "selector": "[data-testid=\"range\"]"},
+  {"say": "This is the timer for one older participant, using their measured hearing. It is silent, because the beep is below their modeled threshold.", "do": "click", "selector": "section[aria-label=\"Listen as one person\"] .who + .player + .player button"},
+  {"say": "Now search other tones at the same volume. A 560 hertz tone leaves 27 modeled misses. A standard 520 hertz square wave gives 32.", "do": "click", "selector": "section[aria-label=\"Find a better sound\"] button.primary"},
+  {"say": "The same person can hear the replacement, quietly, in this model. A designer can download it as a WAV file.", "do": "click", "selector": "section[aria-label=\"Listen as one person\"] .who + .player + .player + .player + .player button"},
+  {"say": "A tiny buzzer may not reach low pitches, so limit the search to 2000 hertz and up.", "do": "click", "selector": "section[aria-label=\"Find a better sound\"] label.check input"},
+  {"say": "That leaves 100 of 220 still missing it. Changing the tone helps less when the hardware cannot go low.", "do": "click", "selector": "section[aria-label=\"Find a better sound\"] button.primary"},
+  {"say": "The room matters too. With the door open, the original timer is missed by 57. These are estimates: no listener trial and no hardware test yet.", "do": "fill", "selector": "section[aria-label=\"Sound and room\"] input[type=\"range\"][max=\"3\"]", "text": "0"}
+]}
