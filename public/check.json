@@ -642,6 +642,10 @@
   }
  ],
  "roomRanges": 10,
+ "searches": {
+  "n": 92,
+  "same": 92
+ },
  "holdout": {
   "sound": "Kitchen timer",
   "gain": 0.5720909090909091,

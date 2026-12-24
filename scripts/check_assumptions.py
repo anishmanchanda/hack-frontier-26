@@ -1,4 +1,4 @@
-"""Two sensitivity checks using the same survey sample. Writes public/assumptions.json.
+"""Three sensitivity checks using the same survey sample. Writes public/assumptions.json.
 
 1. The room. The app takes a flat distance drop plus a door loss. Here the same path (1 m from the
    source, through one closed door, into the next room) is worked out from textbook room acoustics:
@@ -7,6 +7,7 @@
      next room   level difference between rooms: door loss - 10 log10(door area / absorption)
      absorption  Sabine, A = 0.161 V / T60
 2. The people. Hearing loss in the extract's 70+ group based on the per-frequency minimum threshold.
+3. The hearing rules. Recounts with stricter and looser detection and masking rules.
 """
 import csv, itertools, json, sys
 from pathlib import Path
@@ -30,6 +31,18 @@ def path_loss(f, mass, gap_mm, volume, t60):
     absorb = 0.161 * volume / t60
     near = 10 * np.log10((1 / (4 * np.pi) + 4 / absorb) / (4 / absorb))
     return near + door_loss(f, mass, gap_mm) + 10 * np.log10(absorb / (DOOR_W * DOOR_H))
+
+
+RULES = [  # label, dB added to every threshold, dB a tone must exceed the noise by
+    ("As used in the app", 0, 0),
+    ("Every threshold 5 dB better", -5, 0),
+    ("Every threshold 5 dB worse", 5, 0),
+    ("Every threshold 10 dB worse", 10, 0),
+    ("No masking by background noise", 0, None),
+    ("Tone heard 4 dB below the noise", 0, -4),
+    ("Tone must exceed the noise by 5 dB", 0, 5),
+    ("Tone must exceed the noise by 10 dB", 0, 10),
+]
 
 
 def missed_known(t, wavs, sound, scene):
@@ -58,6 +71,8 @@ def main():
         "missedRange": [min(now), max(now)], "fixedCalculated": missed(mid, app["fix"]["file"]), "fixedRange": [min(fixed), max(fixed)],
         "hearingLoss": {"n": len(old), "over25": int((pta > 25).sum()), "share": float((pta > 25).mean())},
     }
+    out["variants"] = [{"label": label, **{name: int((cc.margins(old, wavs / x["file"], s, hearing, masking) < 0).sum())
+                        for name, x in (("timer", app), ("reference", app["reference"]), ("fix", app["fix"]))}} for label, hearing, masking in RULES]
     if src != full:
         rows = [r for r in csv.DictReader(open(src))]
         ok = []

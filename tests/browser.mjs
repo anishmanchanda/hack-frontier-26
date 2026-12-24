@@ -67,6 +67,16 @@ try {
     }
     for (const h of ['Is the method believable?', 'What already exists']) await page.getByRole('heading', { name: h }).waitFor()
   })
+  await step('a blind listening trial runs to a result', async () => {
+    await page.getByRole('button', { name: /^Start a blind trial/ }).click()
+    for (let i = 1; i <= 16; i++) {
+      await page.getByText(`Trial ${i} of 16`).waitFor()
+      await page.getByRole('button', { name: 'Play trial' }).click()
+      await page.getByRole('button', { name: 'No signal' }).click()
+    }
+    await page.getByTestId('trial-result').getByText('What this listener heard').waitFor()
+    await shot('trial')
+  })
   await step('download produces a WAV', async () => {
     const size = await page.evaluate(async () => {
       let href; const real = HTMLAnchorElement.prototype.click

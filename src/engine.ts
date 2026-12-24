@@ -187,9 +187,11 @@ export function swing(sp: Spectrum, s: Scene, people: Person[], target: number, 
   if (s.distance > 1) add('Drop per doubling of distance', '3 dB', '6 dB', drop[0], drop[2])
   if (s.doors) { add('Loss through each door', '5 dB less', '5 dB more', door[0], door[2]); add('Doors', 'all open', 'one more closed', { doors: 0 }, { doors: s.doors + 1 }) }
   add('Background noise', `${s.noise - 10} dBA`, `${s.noise + 10} dBA`, noise[0], noise[2])
-  const a: number[] = [], b: number[] = []
+  const a: number[] = [], b: number[] = [], seen = new Set<string>()
   for (const l of level) for (const q of noise) for (const d of drop) for (const o of door) {
-    const c = { ...s, ...l, ...q, ...d, ...o }
+    const c = { ...s, ...l, ...q, ...d, ...o }, key = JSON.stringify([c.level, c.noise, c.perDoubling, c.doorLoss])
+    if (seen.has(key)) continue // e.g. a current drop of 3 dB is already the low end of the range
+    seen.add(key)
     a.push(now(c)); if (fixed) b.push(fixed(c))
   }
   return { n: group.length, rows, rooms: a.length, now: [Math.min(...a), Math.max(...a)], ...(fixed && { fixed: [Math.min(...b), Math.max(...b)] as [number, number] }),
@@ -200,9 +202,9 @@ export function swing(sp: Spectrum, s: Scene, people: Person[], target: number, 
 export const RATE = 44100
 export type Wave = 'sine' | 'square' | 'pair'
 export interface Tone { wave: Wave; f: number }
-export type Pattern = 'steady' | 'T3' | 'beeps' | 'long'
+export type Pattern = 'T3' | 'beeps' | 'long'
 const PATTERN: Record<Pattern, [number, number][]> = { // [start, length] in seconds, over 4 s
-  steady: [[0, 0.4]], T3: [[0, 0.5], [1, 0.5], [2, 0.5]],
+  T3: [[0, 0.5], [1, 0.5], [2, 0.5]],
   beeps: [[0, 0.2], [0.4, 0.2], [0.8, 0.2], [2, 0.2], [2.4, 0.2], [2.8, 0.2]], long: [[0, 1], [2, 1]],
 }
 export const toneName = (t: Tone) => `${Math.round(t.f)} Hz ${{ sine: 'pure tone', square: 'square wave', pair: `and ${Math.round(t.f * 1.5)} Hz together` }[t.wave]}`
@@ -216,7 +218,7 @@ function value(t: Tone, time: number) {
   return v
 }
 export function synth(t: Tone, pattern: Pattern): Float32Array {
-  const parts = PATTERN[pattern], x = new Float32Array(Math.round(RATE * (pattern === 'steady' ? 0.4 : 4)))
+  const parts = PATTERN[pattern], x = new Float32Array(RATE * 4)
   for (const [a, len] of parts) {
     const n = Math.round(len * RATE), s = Math.round(a * RATE)
     for (let i = 0; i < n; i++) x[s + i] = 0.5 * value(t, i / RATE) * Math.min(1, i / 220, (n - i) / 220)
@@ -235,8 +237,9 @@ export function wav(x: Float32Array, rate = RATE): ArrayBuffer {
 }
 
 // ---- Fix finder ----
+export const REFERENCE: Tone = { wave: 'square', f: 520 }
 export function candidates(smallBuzzer: boolean): Tone[] {
-  const out: Tone[] = [], from = smallBuzzer ? 2000 : 500
+  const out: Tone[] = smallBuzzer ? [] : [REFERENCE], from = smallBuzzer ? 2000 : 500
   for (const wave of ['sine', 'square', 'pair'] as Wave[])
     for (let i = 0; ; i++) {
       const f = from * 2 ** (i / 6)
@@ -245,32 +248,31 @@ export function candidates(smallBuzzer: boolean): Tone[] {
     }
   return out
 }
-let bank = new Map<string, Spectrum>()
-const spectrumOf = (t: Tone) => {
-  const k = t.wave + t.f
-  if (!bank.has(k)) bank.set(k, analyse(synth(t, 'steady'), RATE))
+const bank = new Map<string, Spectrum>()
+/** Spectrum of the finished four-second sound, exactly as exported. */
+const spectrumOf = (t: Tone, pattern: Pattern) => {
+  const k = `${pattern} ${t.wave} ${t.f}`
+  if (!bank.has(k)) bank.set(k, analyse(synth(t, pattern), RATE))
   return bank.get(k)!
 }
-export const REFERENCE: Tone = { wave: 'square', f: 520 }
 export interface Found { reference: Share[]; tone: Tone; before: Share[]; after: Share[]; gained: number; lost: number; improves: boolean; tried: number }
-/** Best candidate at the same dBA for one age group, played in the given on-off pattern. Ties: fewest missed overall, then largest average margin. */
+/** Best candidate at the same dBA for one age group. Every candidate is scored in the on-off pattern it would be exported in. Ties: fewest missed overall, then largest average margin. */
 export function findBetter(sp: Spectrum, s: Scene, people: Person[], target: number, smallBuzzer: boolean, pattern: Pattern): Found {
   const list = candidates(smallBuzzer)
-  let best: { t: Tone; key: number[] } | undefined
+  let best: { t: Tone; key: number[]; m: Float64Array } | undefined
   for (const t of list) {
-    const m = margins(spectrumOf(t), s, people), sh = shares(m, people)
+    const m = margins(spectrumOf(t, pattern), s, people), sh = shares(m, people)
     let sum = 0
     people.forEach((p, i) => { if (p.g === target) sum += m[i] })
     const key = [-sh[target].share, -sh.reduce((a, b) => a + b.missed, 0), sum]
     const d = best ? key.map((v, i) => v - best!.key[i]).find(v => Math.abs(v) > 1e-9) ?? 0 : 1
-    if (d > 0) best = { t, key }
+    if (d > 0) best = { t, key, m }
   }
-  // Report the winner from the finished four-second sound, not from the search shortcut.
-  const m0 = margins(sp, s, people), m1 = margins(analyse(synth(best!.t, pattern), RATE), s, people)
+  const m0 = margins(sp, s, people), m1 = best!.m
   let gained = 0, lost = 0
   people.forEach((p, i) => { if (p.g !== target) return; if (m0[i] < 0 && m1[i] >= 0) gained++; if (m0[i] >= 0 && m1[i] < 0) lost++ })
   const before = shares(m0, people), after = shares(m1, people)
-  const reference = shares(margins(analyse(synth(REFERENCE, pattern), RATE), s, people), people)
+  const reference = shares(margins(spectrumOf(REFERENCE, pattern), s, people), people)
   return { reference, tone: best!.t, before, after, gained, lost, improves: after[target].share < before[target].share - 1e-12, tried: list.length }
 }
 

@@ -28,13 +28,23 @@ install_python() {
 install_python .venv 'import numpy, pandas, pyreadstat, pytest' requirements-dev.txt
 "${python_cmd[@]}" scripts/build_people.py
 node scripts/results.ts
+"${python_cmd[@]}" scripts/check_constants.py
 node scripts/real_sounds.ts
 "${python_cmd[@]}" scripts/check_assumptions.py
 if [ ! -f data/nhanes_full.csv ]; then "${python_cmd[@]}" scripts/check_survey.py; fi
 "${python_cmd[@]}" scripts/check_claim.py
-"${python_cmd[@]}" -m pytest -q tests/py
-node node_modules/vitest/vitest.mjs run --configLoader native
-build_demo
+
+# These read the figures made above and never write to each other's files, so they run together.
+logs=.cache/test-logs; mkdir -p "$logs"
+"${python_cmd[@]}" -m pytest -q tests/py >"$logs/pytest.txt" 2>&1 & pytest_job=$!
+node node_modules/vitest/vitest.mjs run --configLoader native >"$logs/vitest.txt" 2>&1 & vitest_job=$!
+build_demo >"$logs/build.txt" 2>&1 & build_job=$!
+failed=0
+wait "$pytest_job" || failed=1
+wait "$vitest_job" || failed=1
+wait "$build_job" || failed=1
+cat "$logs/pytest.txt" "$logs/vitest.txt" "$logs/build.txt"
+if [ "$failed" != 0 ]; then echo "TESTS FAILED"; exit 1; fi
 code=0
 node tests/browser.mjs || code=$?
 if [ "$code" = 77 ]; then

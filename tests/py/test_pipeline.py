@@ -165,3 +165,30 @@ def test_boundary_and_mixed_wavs(tmp_path):
     bands, levels = check_claim.spectrum(make("mixed.wav", [470, 2000, 8100]))
     assert len(bands) and np.all(abs(bands - 2000) < 5)
     assert levels.max() < check_claim.spectrum(make("pure.wav", [2000]))[1].max()
+
+
+def test_rooms_are_counted_once():
+    """A current distance drop of 3 or 6 dB is already one end of the range, so 54 rooms are distinct, not 81."""
+    s = json.loads((ROOT / "public/app-results.json").read_text())[0]["scene"]
+    for drop, n in ((3, 54), (4, 81), (6, 54)):
+        found = list(check_claim.rooms({**s, "perDoubling": drop}))
+        assert len(found) == n
+        assert len({(r["level"], r["noise"], float(r["perDoubling"]), *r["doorLoss"]) for r in found}) == n
+
+
+def test_every_search_agrees_with_an_exhaustive_recount():
+    """check_claim.py rescored every finished candidate, including the timer at 71 dBA."""
+    checked = json.loads((ROOT / "public/check.json").read_text())["searches"]
+    sweep = json.loads((ROOT / "public/search-check.json").read_text())
+    assert checked["same"] == checked["n"] == len(sweep) + 10
+    assert any(q["level"] == 71 and not q["small"] for q in sweep)
+    assert all(q["improves"] == (q["missed"] < q["before"]) for q in sweep)
+
+
+def test_hearing_and_masking_rules_move_the_right_way():
+    d = json.loads((ROOT / "public/assumptions.json").read_text()); v = {q["label"]: q for q in d["variants"]}
+    base = v["As used in the app"]
+    assert (base["timer"], base["fix"]) == (d["missedModel"], d["fixedModel"])
+    for k in ("timer", "reference", "fix"):
+        assert v["Every threshold 5 dB better"][k] <= base[k] <= v["Every threshold 5 dB worse"][k] <= v["Every threshold 10 dB worse"][k]
+        assert v["No masking by background noise"][k] <= base[k] <= v["Tone must exceed the noise by 10 dB"][k]

@@ -111,3 +111,37 @@ test('a downloaded WAV keeps its spectrum', () => {
   const x = tone(1000, RATE, 0.5), v = new DataView(wav(x)), y = x.map((_, i) => v.getInt16(44 + i * 2, true) / 32767)
   expect(analyse(y, RATE).bands[0].db).toBeCloseTo(analyse(x, RATE).bands[0].db, 0)
 })
+
+test('the blind trial hides the sound, counts false alarms and exports every answer', async () => {
+  expect(screen.queryByText('Test it with a real listener')).toBeNull()
+  press('Find a better sound')
+  await screen.findByTestId('found', {}, { timeout: 30000 })
+  press(/^Start a blind trial of 16/)
+  for (let i = 0; i < 16; i++) {
+    const box = await screen.findByTestId('trial')
+    expect(box.textContent).toContain(`Trial ${i + 1} of 16`)
+    expect(box.textContent).not.toMatch(/Hz|Silence|Original/)
+    expect((screen.getByRole('button', { name: 'They heard it' }) as HTMLButtonElement).disabled).toBe(true)
+    press('Play trial')
+    press(i === 0 ? 'No signal' : 'They heard it')
+  }
+  const rows = [...(await screen.findByTestId('trial-result')).querySelectorAll('tbody tr')].map(r => [...r.children].map(c => c.textContent))
+  expect(rows.map(r => r[2])).toEqual(['4', '4', '4', '4'])
+  expect(rows.reduce((n, r) => n + Number(r[1]), 0)).toBe(15)
+  expect(rows[3][0]).toBe('Silence')
+  expect(started).toBe(16)
+  press('Download results as CSV')
+  const text = await new Promise<string>(ok => { const r = new FileReader(); r.onload = () => ok(r.result as string); r.readAsText(saved!) })
+  expect(text.trim().split('\r\n')).toHaveLength(17)
+  expect(text).toContain(`"Kitchen timer","${app[0].scene.level}"`)
+})
+
+test('trial clips are matched in A-weighted power and stay quiet', async () => {
+  const { run } = await import('../src/audio.ts')
+  const { synth } = await import('../src/engine.ts')
+  const x = synth({ wave: 'sine', f: 4000 }, 'beeps')
+  const clips = await run('trial', { x, sp: analyse(x, RATE), tone: { wave: 'sine', f: 560 }, pattern: 'beeps' })
+  const power = clips.map(c => 10 * Math.log10(analyse(c, RATE).power))
+  for (const p of power) expect(p).toBeCloseTo(power[0], 3)
+  expect(Math.max(...clips.map(c => c.reduce((a, v) => Math.max(a, Math.abs(v)), 0)))).toBeCloseTo(0.3, 5)
+})

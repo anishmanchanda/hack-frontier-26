@@ -1,6 +1,12 @@
-import { analyse, findBetter, RATE, SoundError, swing, synth, throughEars } from './engine.ts'
+import { analyse, findBetter, RATE, REFERENCE, SoundError, swing, synth, throughEars } from './engine.ts'
 import type { Pattern, Person, Scene, Spectrum, Tone } from './engine.ts'
 
+/** One gain for every clip, so they stay comparable. Playback never exceeds 30 % of full scale. */
+const quiet = (clips: Float32Array[]) => {
+  let peak = 0
+  for (const s of clips) for (const v of s) peak = Math.max(peak, Math.abs(v))
+  return clips.map(s => s.map(v => (v * 0.3) / peak))
+}
 const jobs = {
   analyse: (a: { x: Float32Array }) => analyse(a.x, RATE),
   find: (a: { sp: Spectrum; scene: Scene; people: Person[]; target: number; small: boolean; pattern: Pattern }) => findBetter(a.sp, a.scene, a.people, a.target, a.small, a.pattern),
@@ -14,10 +20,14 @@ const jobs = {
       const z = y.map(v => v * k)
       out.push(z, throughEars(z, RATE, sp, a.scene, a.t))
     }
-    let peak = 0
-    for (const s of out) for (const v of s) peak = Math.max(peak, Math.abs(v))
-    return out.map(s => s.map(v => (v * 0.3) / peak)) // playback never exceeds 30 % of full scale
+    return quiet(out)
   },
+  /** Original, 520 Hz reference and replacement at equal dBA, for a listening trial. */
+  trial: (a: { x: Float32Array; sp: Spectrum; tone: Tone | null; pattern: Pattern }) =>
+    quiet([a.x, ...[REFERENCE, ...(a.tone ? [a.tone] : [])].map(t => {
+      const y = synth(t, a.pattern), k = Math.sqrt(a.sp.power / analyse(y, RATE).power)
+      return y.map(v => v * k)
+    })]),
 }
 export type Jobs = typeof jobs
 self.onmessage = (e: MessageEvent) => {

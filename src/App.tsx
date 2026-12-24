@@ -3,11 +3,12 @@ import { MAX_SECONDS, play, readFile, run, stop } from './audio.ts'
 import { arriving, DOOR_DEFAULT, DOOR_FREQS, FREQS, GROUPS, margins, noiseInBand, personThreshold, RATE, referenceThreshold, shares, synth, toneName, UNSUPPORTED, wav } from './engine.ts'
 import type { Found, Pattern, Person, Scene, Spectrum, Swing } from './engine.ts'
 import { NOISE, PER_DOUBLING, SAMPLES } from './samples.ts'
+import { Trial } from './Trial.tsx'
 
 interface Data { full: boolean; weighted: boolean; incomplete: number; cycles: string[]; people: Person[] }
-interface Check { rows: { sound: string; group: string; n: number; app: number; python: number; same: boolean }[]; roomRanges: number; holdout: { sound: string; gain: number; worst: number; vs520: number; profiles: number; splits: number } }
+interface Check { rows: { sound: string; group: string; n: number; app: number; python: number; same: boolean }[]; roomRanges: number; searches: { n: number; same: number }; holdout: { sound: string; gain: number; worst: number; vs520: number; profiles: number; splits: number } }
 interface Survey { n: number; missed: number; fixed: number; yes: { n: number; missed: number }; no: { n: number; missed: number } }
-interface Room { fixedModel: number; hz: number[]; model: number[]; calculated: number[]; low: number[]; high: number[]; rooms: number; n: number; missedModel: number; missedCalculated: number; missedRange: number[]; fixedCalculated: number; fixedRange: number[]; hearingLoss: { n: number; over25: number; share: number }; knownAge?: { n: number; missed: number } }
+interface Room { fixedModel: number; hz: number[]; model: number[]; calculated: number[]; low: number[]; high: number[]; rooms: number; n: number; missedModel: number; missedCalculated: number; missedRange: number[]; fixedCalculated: number; fixedRange: number[]; hearingLoss: { n: number; over25: number; share: number }; knownAge?: { n: number; missed: number }; variants: { label: string; timer: number; reference: number; fix: number }[] }
 interface Real { system: string; scene: Scene; best: { name: string; missed: number }; sounds: { name: string; reason?: string; peak: number; outside: number; missed: number[]; n: number[] }[] }
 interface Sound { id: string; name: string; x: Float32Array; pattern: Pattern; notes: string[]; unsupported?: boolean }
 
@@ -302,23 +303,24 @@ export function App() {
                 <h3>{toneName(found.tone)}</h3>
                 <p className="swing"><span><b>{found.before[target].missed}</b> miss it now</span><span><b>{after.missed}</b> would miss the replacement</span></p>
                 <p data-testid="benchmark">A 520 Hz square wave in the same rhythm and room at {scene.level} dBA gives <strong>{found.reference[target].missed} of {after.n}</strong> modeled misses.{small && ' This reference is outside the buzzer range.'}</p>
-                <p>Of {after.n} people {AGE[target]}, {found.gained} gain and {found.lost} lose. Best of {found.tried} tones tried.
+                <p>Of {after.n} people {AGE[target]}, {found.gained} gain and {found.lost} lose. We scored {found.tried} tones as finished four-second sounds in this rhythm. None is missed by fewer people {AGE[target]} in this room.
                   {GROUPS.map((_, i) => i !== target && found.after[i].missed > found.before[i].missed ? ` It is worse for people ${AGE[i]}: ${found.after[i].missed} miss it, up from ${found.before[i].missed}.` : '')}</p>
                 <p>The WAV has no calibrated output level. Test its pitch and level on the intended speaker. The buzzer filter cannot verify hardware compatibility.</p>
                 <p>{sound.id === 'upload' ? 'The WAV plays it as groups of three short beeps, not in the rhythm of your recording.' : 'It keeps the on-off pattern of the original.'}</p>
                 <button onClick={download}>Download WAV</button>
-              </> : <><h3>Nothing better found</h3><p>A 520 Hz square wave in the same rhythm and room gives {found.reference[target].missed} modeled misses.</p><p>None of the {found.tried} tones tried reaches more people {AGE[target]} at {scene.level} dBA. Making it louder or moving it closer will help more than changing the tone.</p></>}
+              </> : <><h3>Nothing better found</h3><p>A 520 Hz square wave in the same rhythm and room gives {found.reference[target].missed} modeled misses.</p><p>None of the {found.tried} tones tried reaches more people {AGE[target]} at {scene.level} dBA, each scored as a finished sound in this rhythm. Making it louder or moving it closer will help more than changing the tone.</p></>}
             </div>}
           </section>
+          {found && <Trial key={version.current} name={sound.name} x={sound.x} sp={sp!} scene={scene} tone={found.improves ? found.tone : null} pattern={sound.pattern} onPlay={() => setPlaying(-1)} />}
         </>}
       </div>
 
       <section className="check-claim" aria-label="Check the figures">
         <h2>Check the figures</h2>
-        {check ? <><p>A separate Python program reads the hearing table and the WAV files and works out every figure again. At the starting settings, <b>{check.rows.filter(q => q.same).length} of {check.rows.length}</b> match the app, and so do all {check.roomRanges} room ranges. Both follow the same written method, and use the same table and WAVs. Agreement checks the arithmetic. It cannot establish real-world accuracy. Run it yourself with <code>python scripts/check_claim.py</code>.</p>
+        {check ? <><p>A separate Python program reads the hearing table and the WAV files and works out every figure again. At the starting settings, <b>{check.rows.filter(q => q.same).length} of {check.rows.length}</b> match the app, and so do all {check.roomRanges} room ranges. It also scored every candidate tone itself in {check.searches.n} searches, including the timer at each level from 50 to 90 dBA. In {check.searches.same}, no tone beat the app’s pick. Both follow the same written method, and use the same table and WAVs. Agreement checks the arithmetic. It cannot establish real-world accuracy. Run it yourself with <code>python scripts/check_claim.py</code>.</p>
           <div className="scroll"><table><thead><tr><th>Sound</th><th>People 70 and over</th><th>App: miss it</th><th>Python: miss it</th></tr></thead>
             <tbody>{check.rows.filter(q => q.group === '70 and over').map(q => <tr key={q.sound}><td>{q.sound}</td><td>{q.n}</td><td>{q.app}</td><td>{q.python}</td></tr>)}</tbody></table></div>
-          <p>In a separate test of sine and square tones for the {check.holdout.sound.toLowerCase()}, Python split {check.holdout.profiles} distinct 70+ hearing profiles equally into selection and scoring sets, {check.holdout.splits} times. On the scoring sets, the selected tone reduced estimated misses by {(check.holdout.gain * 100).toFixed(1)} percentage points on average versus the timer and {(check.holdout.vs520 * 100).toFixed(1)} versus the 520 Hz square wave. These splits reuse the same sample and room. They provide no external validation.</p></>
+          <p>In a separate test of the same kinds of tone for the {check.holdout.sound.toLowerCase()}, Python split {check.holdout.profiles} distinct 70+ hearing profiles equally into selection and scoring sets, {check.holdout.splits} times. On the scoring sets, the selected tone reduced estimated misses by {(check.holdout.gain * 100).toFixed(1)} percentage points on average versus the timer and {(check.holdout.vs520 * 100).toFixed(1)} versus the 520 Hz square wave. These splits reuse the same sample and room. They provide no external validation.</p></>
           : <p>Check results are not in this build. Run <code>python scripts/check_claim.py</code>.</p>}
       </section>
       {room && <section className="wide" aria-label="Checks from outside the model">
@@ -327,6 +329,9 @@ export function App() {
         <div className="scroll"><table><thead><tr><th>Sound lost on the way, dB</th>{room.hz.map(h => <th key={h}>{h} Hz</th>)}</tr></thead><tbody>
           <tr><td>This app</td>{room.model.map((v, i) => <td key={i}>{v}</td>)}</tr><tr><td>Room acoustics</td>{room.calculated.map((v, i) => <td key={i}>{v}</td>)}</tr>
           <tr><td>Lowest to highest</td>{room.low.map((v, i) => <td key={i}>{v}–{room.high[i]}</td>)}</tr></tbody></table></div>
+        <p><strong>The hearing rules.</strong> The model says a tone is heard once it reaches both the person’s threshold and the background noise in one hearing filter. Neither rule was tested on these sounds, so this table moves each one. Figures are people aged 70 and over who miss the sound, of {room.n}.</p>
+        <div className="scroll"><table data-testid="variants"><thead><tr><th>Rule</th><th>Timer</th><th>520 Hz square</th><th>Replacement</th></tr></thead>
+          <tbody>{room.variants.map(v => <tr key={v.label}><td>{v.label}</td><td>{v.timer}</td><td>{v.reference}</td><td>{v.fix}</td></tr>)}</tbody></table></div>
         <p><strong>Hearing in the sample.</strong> For {room.hearingLoss.over25} of {room.hearingLoss.n} people aged 70 and over ({pct(room.hearingLoss.share)}), the average threshold exceeds 25 dB HL across 500, 1000, 2000 and 4000 Hz, taking the better ear at each pitch.</p>
         {room.knownAge && survey && <p data-testid="age-check"><strong>Checking published ages.</strong> The 2017–18 extract has {survey.n} people confirmed to be 70 or older with complete thresholds. The model flags {survey.missed} for the timer and {survey.fixed} for its replacement. It flags {survey.yes.missed} of {survey.yes.n} who reported serious hearing difficulty and {survey.no.missed} of {survey.no.n} who did not. This survey question (DLQ010) measures general difficulty. Nobody was asked to listen to this timer.</p>}
       </section>}

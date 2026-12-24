@@ -18,6 +18,9 @@ CACHE = ROOT / ".cache" / "sources"
 SOURCES = {
     "helpy": ("nhanes-helpy", "1.0.0", ".tar.gz"),
     "nhanes": ("nhanes", "0.5.1", ".whl"),
+    # Used only by check_constants.py, which reads two tables and runs none of their code.
+    "mosqito": ("mosqito", "1.2.1", ".whl"),
+    "acoustic": ("acoustic-toolbox", "0.2.2", ".whl"),
 }
 SHA_FILE = ROOT / "data" / "sources.sha256"
 FREQS = [("500", 500), ("1K1", 1000), ("1K2", 1001), ("2K", 2000), ("3K", 3000), ("4K", 4000), ("6K", 6000), ("8K", 8000)]
@@ -132,7 +135,7 @@ def main():
     out.sort(key=lambda r: r["seqn"])
     with open(ROOT / "data" / "nhanes_extract.csv", "w", newline="") as f:
         w = csv.DictWriter(f, out[0].keys(), lineterminator="\n"); w.writeheader(); w.writerows(out)
-    SHA_FILE.write_text(f"{h1}  {helpy.name}\n{h2}  {nh.name}\n")
+    SHA_FILE.write_text("".join(f"{digest}  {path.name}\n" for path, digest in map(fetch, SOURCES)))
     print("kept", len(out), dict(Counter(r["group"] for r in out)))
     print("dropped, age group not provable:", sum(unresolved.values()), dict(unresolved))
     print(f"age rule checked against reported ages: {right} right, {wrong} wrong")

@@ -21,5 +21,12 @@ const out = SAMPLES.map(s => {
   return { reference, id: s.id, name: s.name, file: `${s.id}.wav`, scene, groups: row(shares(margins(sp, scene, people), people)), fix: fix(false), smallFix: fix(true) }
 })
 writeFileSync('public/app-results.json', JSON.stringify(out, null, 1))
+// The search again at every loudness from 50 to 90 dBA, so check_claim.py can rescore all candidates and confirm the pick.
+const s0 = SAMPLES[0], sp0 = analyse(synth(s0.tone, s0.pattern), RATE), sweep = []
+for (const small of [false, true]) for (let level = 50; level <= 90; level++) {
+  const f = findBetter(sp0, { ...out[0].scene, level }, people, 3, small, s0.pattern)
+  sweep.push({ level, small, tone: f.tone, tried: f.tried, before: f.before[3].missed, missed: f.after[3].missed, improves: f.improves })
+}
+writeFileSync('public/search-check.json', JSON.stringify(sweep))
 for (const r of out) console.log(r.id.padEnd(8), ...GROUPS.map(g => `${g}: ${r.groups[g].missed}/${r.groups[g].n}`), '| 520 Hz', r.reference.groups[GROUPS[3]].missed, '| fix', r.fix.name, r.fix.groups[GROUPS[3]].missed, '| small', r.smallFix.name, r.smallFix.groups[GROUPS[3]].missed)
 for (const r of out) for (const [k, f] of [['any speaker', r.fix], ['small buzzer', r.smallFix]] as const) console.log(`${r.id.padEnd(8)} ${k}: over ${f.swing.rooms} rooms ${f.swing.now.join('-')} miss it, replacement ${f.swing.fixed!.join('-')}; better in ${f.swing.better}, worse in ${f.swing.worse}`)

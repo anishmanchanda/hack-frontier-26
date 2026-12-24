@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
 import { analyse, aWeight, candidates, DOOR_DEFAULT, filterSound, findBetter, margins, noiseInBand, RATE, shares, SoundError, swing, synth, throughEars, wav } from '../src/engine.ts'
-import type { Person, Scene } from '../src/engine.ts'
+import type { Pattern, Person, Scene, Tone } from '../src/engine.ts'
 
 const flat = (hl: number, g = 3, w = 1): Person => ({ g, w, t: Array(7).fill(hl) })
 const scene = (p: Partial<Scene> = {}): Scene => ({ level: 60, distance: 1, perDoubling: 6, doors: 0, doorLoss: DOOR_DEFAULT, noise: 0, ...p })
@@ -48,6 +48,7 @@ test('fix finder: never reports a gain that is not there, and respects the buzze
   expect(f.before[3].missed - f.after[3].missed).toBe(f.gained - f.lost)
   expect(findBetter(analyse(synth(f.tone, 'beeps'), RATE), s, people, 3, false, 'beeps').improves).toBe(false)
   expect(candidates(true).every(t => t.f >= 2000)).toBe(true)
+  expect(candidates(false)).toContainEqual({ wave: 'square', f: 520 })
 })
 test('filter and simulation', () => {
   const x = tone(2000), y = filterSound(x, RATE, () => 20), peak = (v: Float32Array) => v.reduce((a, b) => Math.max(a, Math.abs(b)), 0)
@@ -93,4 +94,38 @@ test('out-of-range power counts toward calibration but never creates a band', ()
   expect(mixed.bands.every(b => Math.abs(b.f - 2000) < 5)).toBe(true)
   const penalty = 10 * Math.log10(1 - mixed.lowShare - mixed.highShare)
   expect(Math.max(...mixed.bands.map(b => b.db)) - Math.max(...single.bands.map(b => b.db))).toBeCloseTo(penalty, 2)
+})
+
+const timerRoom = scene({ level: 65, distance: 5, perDoubling: 4, doors: 1, noise: 35 })
+const missedBy = (t: Tone, s: Scene, pattern: Pattern = 'beeps') => shares(margins(analyse(synth(t, pattern), RATE), s, people), people)[3].missed
+test('regression, 71 dBA: the pick is the best of every finished sound, not of steady tones', () => {
+  const timer = analyse(synth({ wave: 'sine', f: 4000 }, 'beeps'), RATE)
+  for (const level of [65, 71]) {
+    const s = { ...timerRoom, level }, f = findBetter(timer, s, people, 3, false, 'beeps')
+    const all = candidates(false).map(t => missedBy(t, s))
+    expect(f.tried).toBe(all.length)
+    expect(f.after[3].missed).toBe(Math.min(...all))
+    expect(f.after[3].missed).toBe(missedBy(f.tone, s))
+  }
+  // The judge's case: the old search kept the 500/750 Hz pair although 560 Hz was missed by fewer.
+  const s = { ...timerRoom, level: 71 }, f = findBetter(timer, s, people, 3, false, 'beeps')
+  expect(f.after[3].missed).toBeLessThanOrEqual(missedBy({ wave: 'sine', f: 560 }, s))
+  expect(findBetter(analyse(synth({ wave: 'sine', f: 560 }, 'beeps'), RATE), s, people, 3, false, 'beeps').after[3].missed).toBe(f.after[3].missed)
+})
+test('the 520 Hz reference never beats the pick, because it is one of the candidates', () => {
+  const s = { ...timerRoom, level: 63, noise: 25 }, f = findBetter(analyse(synth({ wave: 'sine', f: 4000 }, 'T3'), RATE), s, people, 3, false, 'T3')
+  expect(f.after[3].missed).toBeLessThanOrEqual(f.reference[3].missed)
+})
+test('regression, 3 dB per doubling: each distinct room counts once', () => {
+  const a: Tone = { wave: 'sine', f: 560 }, b: Tone = { wave: 'pair', f: 500 }
+  for (const [perDoubling, drops] of [[3, [3, 6]], [6, [3, 6]], [4, [3, 4, 6]]] as [number, number[]][]) {
+    const s = { ...timerRoom, level: 71, perDoubling }, w = swing(analyse(synth(a, 'beeps'), RATE), s, people, 3, analyse(synth(b, 'beeps'), RATE))
+    let rooms = 0, better = 0, worse = 0
+    for (const l of [-5, 0, 5]) for (const q of [-10, 0, 10]) for (const d of drops) for (const o of [-5, 0, 5]) {
+      const c = { ...s, level: 71 + l, noise: 35 + q, perDoubling: d, doorLoss: s.doorLoss.map(v => v + o) }, x = missedBy(a, c), y = missedBy(b, c)
+      rooms++; if (y < x) better++; if (y > x) worse++
+    }
+    expect([w.rooms, w.better, w.worse]).toEqual([rooms, better, worse])
+    expect(rooms).toBe(27 * drops.length)
+  }
 })

@@ -89,6 +89,8 @@ try {
   await to('[aria-label="Checks from outside the model"]'); await frame(7)
   await say(`Tried on ${real.sounds.length} alert sounds that ship with macOS. These are the original files played at an assumed level.`)
   await to('[aria-label="Real product sounds"]'); await frame(7)
+  await say('Next: check the model against people. The page includes a blind listening trial with silent catches. Nobody has taken it yet.')
+  await to('[aria-label="Test it with a listener"]'); await frame(6.5)
   await say('A screening estimate from a small, unweighted US sample. No safety certification. It says nothing about who would wake up. No user trial yet.')
   await to('[aria-label="Limits and sources"]'); await frame(8)
   await say('Unheard. Check the beep before it ships.')

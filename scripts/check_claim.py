@@ -92,19 +92,23 @@ def pink_a():
     return np.trapezoid(a_gain(np.exp(lf)), lf)
 
 
-def margins(t, wav, s):
+def margins(t, wav, s, hearing=0, masking=0):
+    """hearing: dB added to every threshold. masking: dB a band must exceed the noise by (None = ignore noise)."""
     f, lv = spectrum(wav)
     at_ear = lv + s["level"] - s["perDoubling"] * np.log2(s["distance"]) - s["doors"] * loginterp(f, DOOR_HZ, s["doorLoss"])
     noise = s["noise"] - 10 * np.log10(pink_a()) + 10 * np.log10(24.7 * (0.00437 * f + 1) / f)
     limit = np.array([loginterp(f, HZ, row) for row in t]) + loginterp(f, ISO_F, ISO_DB)
-    return (at_ear - np.maximum(limit, noise)).max(axis=1)
+    return (at_ear - np.maximum(limit + hearing, -np.inf if masking is None else noise + masking)).max(axis=1)
 
 
 def rooms(s):
     """SPEC.md section 9: every mix of three loudness, noise, distance-drop and door values."""
-    door = np.array(s["doorLoss"], float)
+    door, seen = np.array(s["doorLoss"], float), set()
     for l, q, d, o in itertools.product((-5, 0, 5), (-10, 0, 10), (3, s["perDoubling"], 6), (-5, 0, 5)):
-        yield {**s, "level": s["level"] + l, "noise": s["noise"] + q, "perDoubling": d, "doorLoss": np.maximum(0, door + o)}
+        loss = np.maximum(0, door + o)
+        if (l, q, float(d), *loss) in seen: continue  # each distinct room counts once
+        seen.add((l, q, float(d), *loss))
+        yield {**s, "level": s["level"] + l, "noise": s["noise"] + q, "perDoubling": d, "doorLoss": loss}
 
 
 def splits(old, rounds):
@@ -130,18 +134,34 @@ def holdout(t, g, s, base, reference, candidates, rounds=200):
                 vs520=float(np.mean(vs_standard)), splits=rounds, profiles=len(np.unique(old, axis=0)))
 
 
-def make_tones(folder):
-    """An independent tone maker for the hold-out test: sine and square, 500-4000 Hz."""
-    folder.mkdir(parents=True, exist_ok=True); fs = 44100; tm = np.arange(int(0.4 * fs)) / fs; out = []
-    for kind in ("sine", "square"):
-        for f in np.round(500 * 2 ** (np.arange(0, 19) / 6) / 10) * 10:
-            hs = [1] if kind == "sine" else [h for h in range(1, 40, 2) if h * f < 16000]
-            x = sum(np.sin(2 * np.pi * h * f * tm) / h for h in hs)
-            p = folder / f"{kind}-{int(f)}.wav"
-            with wave.open(str(p), "wb") as w:
-                w.setparams((1, 2, fs, 0, "NONE", "")); w.writeframes((x / np.abs(x).max() * 16000).astype("<i2").tobytes())
-            out.append(p)
+PULSES = {"timer": [(0, .2), (.4, .2), (.8, .2), (2, .2), (2.4, .2), (2.8, .2)], "alarm": [(0, .5), (1, .5), (2, .5)], "washer": [(0, 1), (2, 1)]}
+RHYTHM = {"timer": "timer", "pump": "timer", "alarm": "alarm", "square": "alarm", "washer": "washer"}
+
+
+def make_tones(folder, rhythm):
+    """An independent tone maker: every candidate as a finished four-second file in one rhythm."""
+    folder.mkdir(parents=True, exist_ok=True); fs = 44100; out = {}
+    for kind in ("sine", "square", "pair"):
+        for start in (500, 2000, 520):
+            if start == 520 and kind != "square": continue  # the published low-frequency reference
+            for f in np.round(start * 2 ** (np.arange(0, {500: 19, 2000: 7, 520: 1}[start]) / 6) / 10) * 10:
+                p = folder / f"{rhythm}-{kind}-{int(f)}.wav"
+                if p in out: continue
+                parts = {"sine": [(1, 1)], "pair": [(1, .5), (1.5, .5)], "square": [(h, 1 / h) for h in range(1, 40, 2) if h * f < 16000]}[kind]
+                x = np.zeros(4 * fs)
+                for at, secs in PULSES[rhythm]:
+                    n = round(secs * fs); i = np.arange(n)
+                    x[round(at * fs):round(at * fs) + n] = np.minimum(1, np.minimum(i, n - i) / 220) * sum(a * np.sin(2 * np.pi * h * f * i / fs) for h, a in parts)
+                with wave.open(str(p), "wb") as w:
+                    w.setparams((1, 2, fs, 0, "NONE", "")); w.writeframes(np.round(x * 16000).astype("<i2").tobytes())
+                out[p] = (kind, int(f))
     return out
+
+
+def fewest(old, tones, scene, small):
+    """Score every finished candidate; return how many there are and the fewest misses any of them gets."""
+    use = [p for p, (_, f) in tones.items() if f >= 2000 or not small]
+    return len(use), min(int((margins(old, p, scene) < 0).sum()) for p in use)
 
 
 def main():
@@ -171,10 +191,21 @@ def main():
     print(f"{swings} room-range results checked over {len(a)} rooms each")
     timer = app[0]
     samples = ROOT / "public" / "samples"
-    result = holdout(t, g, timer["scene"], samples / timer["file"], samples / timer["reference"]["file"], make_tones(ROOT / ".cache" / "tones"))
+    tones = {k: make_tones(ROOT / ".cache" / "tones", k) for k in PULSES}
+    cases = [(r["name"], r["scene"], tones[RHYTHM[r["id"]]], small, None, r[key]["groups"]["70 and over"]["missed"])
+             for r in app for small, key in ((False, "fix"), (True, "smallFix"))]
+    cases += [(f"timer at {q['level']} dBA", {**timer["scene"], "level": q["level"]}, tones["timer"], q["small"], q["tried"], q["missed"])
+              for q in json.loads((ROOT / "public" / "search-check.json").read_text())]
+    best = 0
+    for name, scene, bank, small, tried, theirs in cases:
+        n, mine = fewest(old, bank, scene, small)
+        if mine == theirs and tried in (None, n): best += 1
+        else: bad += 1; print("BAD search", name, "small" if small else "", "app", theirs, "best of all", mine, "tried", tried, n)
+    print(f"{best} of {len(cases)} searches: no finished candidate beats the app's pick")
+    result = holdout(t, g, timer["scene"], samples / timer["file"], samples / timer["reference"]["file"], [p for p, t in tones["timer"].items() if t != ("square", 520)])
     print(f"{sum(r['same'] for r in rows)} of {len(rows)} figures match")
     print("70+ timer holdout", result)
-    (ROOT / "public" / "check.json").write_text(json.dumps({"rows": rows, "roomRanges": swings, "holdout": {"sound": timer["name"], **result}}, indent=1))
+    (ROOT / "public" / "check.json").write_text(json.dumps({"rows": rows, "roomRanges": swings, "searches": {"n": len(cases), "same": best}, "holdout": {"sound": timer["name"], **result}}, indent=1))
     sys.exit(1 if bad else 0)
 
 
