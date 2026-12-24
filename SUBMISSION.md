@@ -44,7 +44,7 @@ AI coding agents (Claude, through Claude Code) did most of the building, and hel
 
 ## Tools and technologies
 
-TypeScript, React, Vite, Web Workers and the browser's Web Audio; Python with NumPy, pandas and pyreadstat; Vitest, Testing Library, jsdom, Playwright and pytest for tests; PySide6 QtWebEngine as a test browser fallback; Node.js, npm and Bash; ffmpeg for the video. AI tools: Claude through Claude Code, and OpenAI Codex. The app calls no AI model and no external API.
+TypeScript, React, Vite, Web Workers and the browser's Web Audio; Python with NumPy, pandas and pyreadstat; Vitest, Testing Library, jsdom, Playwright and pytest for tests; PySide6 QtWebEngine as a test browser fallback; Node.js, npm and Bash; ffmpeg for video encoding; a synthetic voice for the video narration. AI tools: Claude through Claude Code, and OpenAI Codex. The app calls no AI model and no external API.
 
 ## SHIP: working demo link or accessible prototype
 
@@ -54,7 +54,7 @@ Local alternative: `./run.sh`, then http://localhost:8000 (Node.js 22.18+).
 
 ## SHIP: demo video or screenshots
 
-Video (102 seconds, captioned, with sound): media/demo.mp4. [[OWNER: upload it and paste the public link]]
+Video: media/demo.mp4, a narrated screen walkthrough of the page. It has no captions and does not play the app's sounds; judges can play those in the demo. [[OWNER: watch it once, upload it and paste the public link]]
 Screenshots: media/result.png, media/listen.png, media/fix.png
 
 ## SHIP: source repository
@@ -77,11 +77,11 @@ This entry is SHIP. The rules do not allow the same project in multiple tracks u
 
 **Originality, feasibility and impact.** Low-frequency alarms and standards for accessible product signals already exist, so the low tone itself is not new. What this adds is a tool that runs a specific recording in a specific room against individual audiograms and hands back a file. It is feasible as shown: a working static web app with no running costs on a server side. Remaining work is validation with listeners and measured hardware. Impact is potential, not demonstrated.
 
-**PDF, presentation or visual proposal.** deck.html (10 slides). [[OWNER: print it to PDF from Chrome with background graphics on, if the form wants a file]]
+**PDF, presentation or visual proposal.** deck.html (10 slides), with a PDF copy at media/deck.pdf. [[OWNER: check the PDF before uploading it]]
 
 ## Disclosure of third-party tools, datasets, APIs, open-source components and AI-generated resources
 
-**AI.** AI coding agents (Claude, through Claude Code) did most of the building, and helped with the text and any AI-generated media. OpenAI Codex revised the model, data checks, browser setup, documentation and demo. The demo video and screenshots were captured from the real page by a script the agents wrote. The video has captions and app-generated sounds.
+**AI.** AI coding agents (Claude, through Claude Code) did most of the building, and helped with the text and any AI-generated media. OpenAI Codex revised the model, data checks, browser setup, documentation and demo. The screenshots and the demo video show the real page. The video's narration is a synthetic voice reading the agent-written steps in demo.json; it has no captions and none of the app's sounds. [[OWNER: name the voice tool used for the narration]]
 
 **Earlier work.** No earlier project code is used.
 

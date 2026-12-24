@@ -1,6 +1,6 @@
 # Unheard
 
-**Demo:** [[OWNER: public demo link]] · **Source:** [[OWNER: repository link]] · [102-second captioned video with sound](media/demo.mp4)
+**Demo:** [[OWNER: public demo link]] · **Source:** [[OWNER: repository link]] · [narrated screen walkthrough](media/demo.mp4)
 
 **Who might miss your timer?** Unheard is for an appliance engineer or app sound designer checking an alert before it ships. Pick a generated sample or load a WAV or MP3, set the room, hear the sound through one anonymous measured audiogram, and download a replacement tone at the same modeled dBA.
 
@@ -87,4 +87,4 @@ Most of the gain over the timer comes from moving to a low tone: the 520 Hz refe
 
 ## AI use
 
-Unheard was built with Claude agents (through Claude Code) and OpenAI Codex, directed by the entrant. The agents did most of the building. They also wrote the text and the scripts that record the demo video and screenshots. The sample sounds are synthesized by the app's code; no AI audio model was used.
+Unheard was built with Claude agents (through Claude Code) and OpenAI Codex, directed by the entrant. The agents did most of the building. They also wrote the text, the screenshot script and the walkthrough steps in [demo.json](demo.json). The narration in [the video](media/demo.mp4) is a synthetic voice reading those steps. The video has no captions and does not play the app's sounds; hear those in the app. The sample sounds are synthesized by the app's code, not by an AI audio model.

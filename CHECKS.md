@@ -27,7 +27,7 @@ node scripts/real_sounds.ts
 .venv/bin/python scripts/check_claim.py
 ```
 
-The test script handles restricted macOS paths automatically. To record again on a machine with Chrome and ffmpeg, run `node scripts/make_video.mjs` after the build. The recorder captures the page, adds captions and mixes the same worker-generated clips.
+The test script handles restricted macOS paths automatically. The committed `media/demo.mp4` is a narrated screen walkthrough following [demo.json](demo.json), with no captions and none of the app's sounds. `scripts/make_video.mjs` is a separate recorder for a captioned version with the app's clips; it did not produce the committed video. Running it needs Chrome and ffmpeg and overwrites `media/demo.mp4` and the screenshots.
 
 ### Where the settings come from
 
