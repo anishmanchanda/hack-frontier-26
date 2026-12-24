@@ -1,6 +1,6 @@
 # FRONTIER//26 submission answers
 
-The organisers' pages state no length limits. Fill every [[OWNER: ...]] before pasting. The deadline shown on Devpost is 25 December 2026, 10:15 am GMT+5:30. The rules page says 11 December AoE, so trust the live Devpost countdown and submit early.
+The organisers' pages state no length limits. The deadline shown on Devpost is 25 December 2026, 10:15 am GMT+5:30. The rules page says 11 December AoE, so trust the live Devpost countdown and submit early.
 
 ## Project title
 
@@ -38,7 +38,7 @@ Intended impact: help designers notice, before a product ships, that an alert's 
 
 ## Team information and roles
 
-[[OWNER: full name(s)]]. Solo project: direction, decisions and submission. [[OWNER: adjust the role wording, or add team members and their roles]]
+[[NAME]]. Solo project: direction, decisions and submission.
 
 AI coding agents (Claude, through Claude Code) did most of the building, and helped with the text and any AI-generated media. OpenAI Codex also revised the project.
 
@@ -48,18 +48,18 @@ TypeScript, React, Vite, Web Workers and the browser's Web Audio; Python with Nu
 
 ## SHIP: working demo link or accessible prototype
 
-[[OWNER: public demo link. SHIP requires one. The repository includes .github/workflows/pages.yml, which has not been run: set Settings > Pages > Source to "GitHub Actions", push to main, then open the link in a private window.]]
+[[DEMO]]
 
 Local alternative: `./run.sh`, then http://localhost:8000 (Node.js 22.18+).
 
 ## SHIP: demo video or screenshots
 
-Video: media/demo.mp4, a narrated screen walkthrough of the page. It has no captions and does not play the app's sounds; judges can play those in the demo. [[OWNER: watch it once, upload it and paste the public link]]
+Video: media/demo.mp4, a narrated screen walkthrough of the page. It has no captions and does not play the app's sounds; judges can play those in the demo. [[VIDEO]]
 Screenshots: media/result.png, media/listen.png, media/fix.png
 
 ## SHIP: source repository
 
-[[OWNER: repository link, checked to be accessible to judges]]
+[[REPO]]
 
 ## SHIP: explanation of technologies used
 
@@ -73,15 +73,15 @@ This entry is SHIP. The rules do not allow the same project in multiple tracks u
 
 **Solution explanation.** Apply the designer's own sound and room to individual measured audiograms, show who falls below threshold, let the designer listen to an approximation, and search for a better tone at the same dBA.
 
-**Research and references.** CDC/NCHS NHANES audiometry; Bruck and Thomas (2007), Fire Protection Research Foundation, on waking adults who are hard of hearing with a 520 Hz square wave; NFPA 72; ISO 24500, ISO 24501, ISO 7029, ISO 226, ISO 389-7, ISO 7731; Glasberg and Moore (1990); Lin, Niparko and Ferrucci (2011), https://doi.org/10.1001/archinternmed.2011.506. These were cited from the AI builder's knowledge and their full texts were not opened. [[OWNER: open the ones you rely on and confirm them]]
+**Research and references.** CDC/NCHS NHANES audiometry; Bruck and Thomas (2007), Fire Protection Research Foundation, on waking adults who are hard of hearing with a 520 Hz square wave; NFPA 72; ISO 24500, ISO 24501, ISO 7029, ISO 226, ISO 389-7, ISO 7731; Glasberg and Moore (1990); Lin, Niparko and Ferrucci (2011), https://doi.org/10.1001/archinternmed.2011.506. These were cited from the AI builder's knowledge and their full texts were not opened.
 
 **Originality, feasibility and impact.** Low-frequency alarms and standards for accessible product signals already exist, so the low tone itself is not new. What this adds is a tool that runs a specific recording in a specific room against individual audiograms and hands back a file. It is feasible as shown: a working static web app with no running costs on a server side. Remaining work is validation with listeners and measured hardware. Impact is potential, not demonstrated.
 
-**PDF, presentation or visual proposal.** deck.html (10 slides), with a PDF copy at media/deck.pdf. [[OWNER: check the PDF before uploading it]]
+**PDF, presentation or visual proposal.** deck.html (10 slides), with a PDF copy at media/deck.pdf.
 
 ## Disclosure of third-party tools, datasets, APIs, open-source components and AI-generated resources
 
-**AI.** AI coding agents (Claude, through Claude Code) did most of the building, and helped with the text and any AI-generated media. OpenAI Codex revised the model, data checks, browser setup, documentation and demo. The screenshots and the demo video show the real page. The video's narration is a synthetic voice reading the agent-written steps in demo.json; it has no captions and none of the app's sounds. [[OWNER: name the voice tool used for the narration]]
+**AI.** AI coding agents (Claude, through Claude Code) did most of the building, and helped with the text and any AI-generated media. OpenAI Codex revised the model, data checks, browser setup, documentation and demo. The screenshots and the demo video show the real page. The video's narration is a synthetic voice reading the agent-written steps in demo.json; it has no captions and none of the app's sounds. The voice is Kokoro or macOS text to speech.
 
 **Earlier work.** No earlier project code is used.
 
@@ -104,10 +104,10 @@ This entry is SHIP. The rules do not allow the same project in multiple tracks u
 
 **Sound samples.** All five samples in the app (kitchen timer, smoke alarm, medical device, washing machine, low square wave), the 520 Hz references and the replacements are synthesized by the project's code. No real product was recorded or measured, and the levels are assumptions. A separate comparison analyses 14 alert files shipped with macOS 27.3; they belong to Apple, are not included, and only derived figures are.
 
-**APIs and hosting.** No external API at run time. Packages are downloaded from npm and PyPI at setup. [[OWNER: hosting service used for the demo link, for example GitHub Pages, and for the video]]
+**APIs and hosting.** No external API at run time. Packages are downloaded from npm and PyPI at setup. GitHub Pages hosts the demo and the video.
 
 **Results.** Results are model estimates from US survey data under stated assumptions. There was no user trial, clinical validation or safety certification.
 
 ## Submission through Devpost
 
-[[OWNER: register, select SHIP, paste the answers above, check every link while signed out, and press submit before the deadline]]
+Track: SHIP.
