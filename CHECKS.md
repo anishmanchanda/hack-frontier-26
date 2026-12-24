@@ -27,7 +27,7 @@ node scripts/real_sounds.ts
 .venv/bin/python scripts/check_claim.py
 ```
 
-The test script handles restricted macOS paths automatically. The committed `media/demo.mp4` is a narrated screen walkthrough following [demo.json](demo.json), with no captions and none of the app's sounds. `scripts/make_video.mjs` is a separate recorder for a captioned version with the app's clips; it did not produce the committed video. Running it needs Chrome and ffmpeg and overwrites `media/demo.mp4` and the screenshots.
+The test script handles restricted macOS paths automatically. The committed `media/demo.mp4` is a narrated screen walkthrough following [demo.json](demo.json). `scripts/make_video.mjs` is a separate recorder that did not produce the committed video. Running it needs Chrome and ffmpeg and overwrites `media/demo.mp4` and the screenshots.
 
 ### Where the settings come from
 
@@ -81,7 +81,7 @@ CDC/NCHS NHANES audiometry, via [nhanes-helpy 1.0.0](https://pypi.org/project/nh
 
 The page has a **blind listening trial** to collect the missing evidence. After a search, it plays the original, the 520 Hz reference, the replacement and silence four times each in a hidden random order, matched in dBA. A helper records whether the listener signalled, then downloads a CSV. It has been tested only by software. No person has taken it.
 
-The hearing thresholds are measured. Detection of these sounds is modeled. There are no observed detection outcomes for these clips, calibrated room or device measurements, designer usability sessions or public deployment in this build.
+The hearing thresholds are measured. Detection of these sounds is modeled. There are no observed detection outcomes for these clips, calibrated room or device measurements, or designer usability sessions.
 
 For a future trial, freeze the timer, 520 Hz reference and candidate before testing. Verify the output spectrum and on-sound level of each exported file on the intended hardware with a calibrated meter at 1 m and at the listener. Record background and room losses. With appropriate oversight and consent, compare randomized, level-matched clips and silent trials against predictions from independent audiograms. Report false alarms, misses and paired differences by room and hardware. Separately observe appliance and notification designers importing, calibrating, comparing and exporting a real alert. The current simulations cannot substitute for those checks.
 

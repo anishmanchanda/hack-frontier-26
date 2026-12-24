@@ -1,7 +1,5 @@
 # FRONTIER//26 submission answers
 
-The organisers' pages state no length limits. The deadline shown on Devpost is 25 December 2026, 10:15 am GMT+5:30. The rules page says 11 December AoE, so trust the live Devpost countdown and submit early.
-
 ## Project title
 
 Unheard
@@ -38,7 +36,7 @@ Intended impact: help designers notice, before a product ships, that an alert's 
 
 ## Team information and roles
 
-[[NAME]]. Solo project: direction, decisions and submission.
+Team name: Unheard. [[NAME]], solo entry: direction, decisions and submission.
 
 AI coding agents (Claude, through Claude Code) did most of the building, and helped with the text and any AI-generated media. OpenAI Codex also revised the project.
 
@@ -54,7 +52,7 @@ Local alternative: `./run.sh`, then http://localhost:8000 (Node.js 22.18+).
 
 ## SHIP: demo video or screenshots
 
-Video: media/demo.mp4, a narrated screen walkthrough of the page. It has no captions and does not play the app's sounds; judges can play those in the demo. [[VIDEO]]
+Video: media/demo.mp4, a narrated screen walkthrough of the page. [[VIDEO]]
 Screenshots: media/result.png, media/listen.png, media/fix.png
 
 ## SHIP: source repository
@@ -65,9 +63,9 @@ Screenshots: media/result.png, media/listen.png, media/fix.png
 
 The app is a static React and TypeScript site built with Vite. A web worker computes the spectrum of each sound, applies distance and door losses, compares each auditory band with each person's threshold and the background noise, and searches candidate tones. Survey data is bundled as a JSON file, so there is no server, account or database. A NumPy program implements the same written method (SPEC.md) and recounts the figures: 80 of 80 group results agree, and no candidate beats the app's pick in 92 searches. That checks the arithmetic, not real-world accuracy.
 
-## SPARK fields (for reference only)
+## SPARK fields (only if the form asks)
 
-This entry is SHIP. The rules do not allow the same project in multiple tracks unless the organisers permit it. Use these only if the form asks.
+This entry is SHIP. The rules do not allow the same project in multiple tracks unless the organisers permit it.
 
 **Detailed problem explanation.** Hearing loss with age is larger at high pitches, and many electronic alerts are high-pitched. A missed timer, washer or device alert matters to the person who did not hear it, and the designer, who may hear it easily, gets no signal that anything is wrong. The affected group considered here is older adults without hearing aids.
 
@@ -81,7 +79,7 @@ This entry is SHIP. The rules do not allow the same project in multiple tracks u
 
 ## Disclosure of third-party tools, datasets, APIs, open-source components and AI-generated resources
 
-**AI.** AI coding agents (Claude, through Claude Code) did most of the building, and helped with the text and any AI-generated media. OpenAI Codex revised the model, data checks, browser setup, documentation and demo. The screenshots and the demo video show the real page. The video's narration is a synthetic voice reading the agent-written steps in demo.json; it has no captions and none of the app's sounds. The voice is Kokoro or macOS text to speech.
+**AI.** AI coding agents (Claude, through Claude Code) did most of the building, and helped with the text and any AI-generated media. OpenAI Codex revised the model, data checks, browser setup, documentation and demo. The screenshots and the demo video show the real page. The video's narration is a synthetic voice (Kokoro or macOS text to speech) reading the agent-written steps in demo.json.
 
 **Earlier work.** No earlier project code is used.
 
@@ -104,7 +102,7 @@ This entry is SHIP. The rules do not allow the same project in multiple tracks u
 
 **Sound samples.** All five samples in the app (kitchen timer, smoke alarm, medical device, washing machine, low square wave), the 520 Hz references and the replacements are synthesized by the project's code. No real product was recorded or measured, and the levels are assumptions. A separate comparison analyses 14 alert files shipped with macOS 27.3; they belong to Apple, are not included, and only derived figures are.
 
-**APIs and hosting.** No external API at run time. Packages are downloaded from npm and PyPI at setup. GitHub Pages hosts the demo and the video.
+**APIs and hosting.** No external API at run time. Packages are downloaded from npm and PyPI at setup. The demo is a static site, and the repository includes a GitHub Actions workflow that publishes it to GitHub Pages; the video is not part of that site.
 
 **Results.** Results are model estimates from US survey data under stated assumptions. There was no user trial, clinical validation or safety certification.
 
