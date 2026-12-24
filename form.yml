@@ -1,0 +1,179 @@
+- generic [ref=f52e109]:
+  - heading "Project Story" [level=2] [ref=f52e112]
+  - generic [ref=f52e113]:
+    - generic [ref=f52e114]:
+      - generic [ref=f52e115] [cursor=pointer]: "* About the project"
+      - paragraph [ref=f52e116]:
+        - text: Be sure to write what inspired you, what you learned, how you built your project, and the challenges you faced. Format your story in
+        - link "Markdown, with LaTeX support for math" [ref=f52e117] [cursor=pointer]:
+          - /url: https://help.devpost.com/article/193-markdown-tips
+        - text: .
+    - textbox "* About the project" [ref=f52e120]:
+      - /placeholder: "## Inspiration...\n"
+      - text: "**Track: SHIP (Buildathon)** ## Problem statement and proposed solution A beep that is plain to its designer can be below an older listener's threshold. In the data used here, the typical person aged 70 and over needs a 4000 Hz tone 45 dB stronger than the typical person under 20; at 500 Hz the gap is 15 dB. Unheard is for an appliance engineer or app sound designer checking an alert before shipping it. Choose a generated sample or load a WAV or MP3, set the room, and see which of 621 measured audiograms would miss it in the model. Listen as one anonymous participant, search for a tone at the same dBA that reaches more people, and download it. For a generated 4000 Hz kitchen timer (65 dBA at 1 m, listener 5 m away, one closed door), the model gives 153 of 220 participants aged 70 and over missing it, and 27 for a 560 Hz replacement. A standard 520 Hz square wave gives 32. These are model estimates, not observed outcomes. ## Key features and intended impact - Misses by age group, one mark per audiogram - Range across 81 room scenarios shown beside the headline - Listening simulation for one participant, with a threshold plot - Tone search, with an option limiting it to 2000 Hz and up for a tiny buzzer - WAV download - Your own WAV or MP3, processed on your device - Blind listening trial with silent trials and CSV export - A separate Python recount of the app's figures Intended impact: help designers notice, before a product ships, that an alert's pitch may leave older users out, and give them a candidate to test on hardware. The impact has not been measured. No designer or listener has tried it in a study. ## How it works The app is a static React and TypeScript site built with Vite. A web worker computes the spectrum of each sound, applies distance and door losses, compares each auditory band with each person's threshold and the background noise, and searches candidate tones. Survey data is bundled as a JSON file, so there is no server, account or database. A NumPy program implements the same written method (SPEC.md) and recounts the figures: 80 of 80 group results agree, and no candidate beats the app's pick in 92 searches. That checks the arithmetic, not real-world accuracy. ## Demo, video and source - Working demo: https://anishmanchanda.github.io/hack-frontier-26/ (local alternative: `./run.sh`, then http://localhost:8000, Node.js 22.18+) - Demo video, a narrated screen walkthrough of the page: https://anishmanchanda.github.io/hack-frontier-26/demo.mp4 - Source repository: https://github.com/anishmanchanda/hack-frontier-26 ## Team information and roles Team name: Unheard. Anish Manchanda, solo entry: direction, decisions and submission. AI coding agents (Claude, through Claude Code) did most of the building, and helped with the text and any AI-generated media. OpenAI Codex also revised the project. ## Tools and technologies TypeScript, React, Vite, Web Workers and the browser's Web Audio; Python with NumPy, pandas and pyreadstat; Vitest, Testing Library, jsdom, Playwright and pytest for tests; PySide6 QtWebEngine as a test browser fallback; Node.js, npm and Bash; ffmpeg for video encoding; a synthetic voice for the video narration. AI tools: Claude through Claude Code, and OpenAI Codex. The app calls no AI model and no external API. ## Disclosure of third-party tools, datasets, APIs, open-source components and AI-generated resources **AI.** AI coding agents (Claude, through Claude Code) did most of the building, and helped with the text and any AI-generated media. OpenAI Codex revised the model, data checks, browser setup, documentation and demo. The screenshots and the demo video show the real page. The video's narration is a synthetic voice (Kokoro or macOS text to speech) reading the agent-written steps in demo.json. **Earlier work.** No earlier project code is used. **Data.** CDC/NCHS NHANES audiometry and demographics data, cycles 1999–2000, 2001–02, 2003–04, 2005–06, 2007–08, 2009–10, 2015–16 and 2017–18. Obtained through nhanes-helpy 1.0.0 by Christopher Hereau (CC BY 4.0, reshaped here) and nhanes 0.5.1 (MIT). The CDC does not endorse this project. **Sources for hearing-threshold conversion, door loss and alarm sounds.** - Thresholds and weighting: ISO 226 and ISO 389-7 free-field values, IEC 61672, Glasberg and Moore (1990) - Door and distance loss: Bies and Hansen, *Engineering Noise Control*; Schultz (1985), ASHRAE Transactions 91(1). The 7 kg/m² door panel and 10 mm gap are assumptions - Alarm sounds and levels: Bruck and Thomas (2007), NFPA 72, UL 217, ISO 7731, ISO 24500, ISO 24501, NIDCD noise guide **Open-source components and licences.** - React, react-dom, Vite, @vitejs/plugin-react, Vitest, Testing Library, jsdom, pytest: MIT - TypeScript, Playwright, pyreadstat: Apache-2.0 - NumPy, pandas: BSD-3-Clause - PySide6 QtWebEngine: LGPL (tests only) - mosqito 1.2.1 (Apache-2.0) and acoustic-toolbox 0.2.2 (BSD-3-Clause): two tables read for a cross-check; their code does not run or ship - ffmpeg: video encoding only, not distributed **Fonts and icons.** Atkinson Hyperlegible, SIL Open Font License 1.1. The page icon is a small inline SVG made for this project. No icon library. **Sound samples.** All five samples in the app (kitchen timer, smoke alarm, medical device, washing machine, low square wave), the 520 Hz references and the replacements are synthesized by the project's code. No real product was recorded or measured, and the levels are assumptions. A separate comparison analyses 14 alert files shipped with macOS 27.3; they belong to Apple, are not included, and only derived figures are. **APIs and hosting.** No external API at run time. Packages are downloaded from npm and PyPI at setup. The demo is a static site, and the repository includes a GitHub Actions workflow that publishes it to GitHub Pages; the video is not part of that site. **Results.** Results are model estimates from US survey data under stated assumptions. There was no user trial, clinical validation or safety certification."
+    - generic [ref=f52e122]:
+      - heading [level=5] [ref=f52e123]:
+        - text: Markdown tips (
+        - link "learn more" [ref=f52e124] [cursor=pointer]:
+          - /url: https://help.devpost.com/article/193-markdown-tips#Adding-Markdown-to-your-project-description-jpj7m
+        - text: )
+      - heading "Text formatting" [level=6] [ref=f52e125]
+      - list [ref=f52e126]:
+        - listitem [ref=f52e127]: "## Headline"
+        - listitem [ref=f52e128]: "**bold**"
+        - listitem [ref=f52e129]: _ italics _
+        - listitem [ref=f52e130]: "[link](http://foo.bar)"
+        - listitem [ref=f52e131]: "![Alt text](/path/to/img.jpg)"
+      - heading "Code block example" [level=6] [ref=f52e132]
+      - generic [ref=f52e133]: "```ruby puts \"Hello World!\" ```"
+      - heading [level=5] [ref=f52e134]:
+        - text: LaTeX math tips (
+        - link "learn more" [ref=f52e135] [cursor=pointer]:
+          - /url: https://help.devpost.com/article/193-markdown-tips#Adding-LaTeX-math-to-your-project-description-W0VQC
+        - text: )
+      - list [ref=f52e136]:
+        - listitem [ref=f52e137]:
+          - code [ref=f52e138]: \\( ... \\)
+          - text: for in-line math
+        - listitem [ref=f52e139]:
+          - code [ref=f52e140]: $$ ... $$
+          - text: for displayed equations
+  - generic [ref=f52e143]:
+    - generic [ref=f52e144] [cursor=pointer]: "* Built with"
+    - paragraph [ref=f52e145]: You can add up to 25 tags, each up to 64 characters.
+    - list [ref=f52e147]:
+      - listitem [ref=f52e268]:
+        - generic [ref=f52e269]: typescript
+        - link [ref=f52e271] [cursor=pointer]:
+          - /url: "#"
+      - listitem [ref=f52e272]:
+        - generic [ref=f52e273]: react
+        - link [ref=f52e275] [cursor=pointer]:
+          - /url: "#"
+      - listitem [ref=f52e276]:
+        - generic [ref=f52e277]: vite
+        - link [ref=f52e279] [cursor=pointer]:
+          - /url: "#"
+      - listitem [ref=f52e280]:
+        - generic [ref=f52e281]: web-audio
+        - link [ref=f52e283] [cursor=pointer]:
+          - /url: "#"
+      - listitem [ref=f52e284]:
+        - generic [ref=f52e285]: web-workers
+        - link [ref=f52e287] [cursor=pointer]:
+          - /url: "#"
+      - listitem [ref=f52e288]:
+        - generic [ref=f52e289]: python
+        - link [ref=f52e291] [cursor=pointer]:
+          - /url: "#"
+      - listitem [ref=f52e292]:
+        - generic [ref=f52e293]: numpy
+        - link [ref=f52e295] [cursor=pointer]:
+          - /url: "#"
+      - listitem [ref=f52e296]:
+        - generic [ref=f52e297]: pandas
+        - link [ref=f52e299] [cursor=pointer]:
+          - /url: "#"
+      - listitem [ref=f52e300]:
+        - generic [ref=f52e301]: pyreadstat
+        - link [ref=f52e303] [cursor=pointer]:
+          - /url: "#"
+      - listitem [ref=f52e304]:
+        - generic [ref=f52e305]: vitest
+        - link [ref=f52e307] [cursor=pointer]:
+          - /url: "#"
+      - listitem [ref=f52e308]:
+        - generic [ref=f52e309]: testing-library
+        - link [ref=f52e311] [cursor=pointer]:
+          - /url: "#"
+      - listitem [ref=f52e312]:
+        - generic [ref=f52e313]: jsdom
+        - link [ref=f52e315] [cursor=pointer]:
+          - /url: "#"
+      - listitem [ref=f52e316]:
+        - generic [ref=f52e317]: playwright
+        - link [ref=f52e319] [cursor=pointer]:
+          - /url: "#"
+      - listitem [ref=f52e320]:
+        - generic [ref=f52e321]: pytest
+        - link [ref=f52e323] [cursor=pointer]:
+          - /url: "#"
+      - listitem [ref=f52e324]:
+        - generic [ref=f52e325]: pyside6
+        - link [ref=f52e327] [cursor=pointer]:
+          - /url: "#"
+      - listitem [ref=f52e328]:
+        - generic [ref=f52e329]: node.js
+        - link [ref=f52e331] [cursor=pointer]:
+          - /url: "#"
+      - listitem [ref=f52e332]:
+        - generic [ref=f52e333]: npm
+        - link [ref=f52e335] [cursor=pointer]:
+          - /url: "#"
+      - listitem [ref=f52e336]:
+        - generic [ref=f52e337]: bash
+        - link [ref=f52e339] [cursor=pointer]:
+          - /url: "#"
+      - listitem [ref=f52e340]:
+        - generic [ref=f52e341]: ffmpeg
+        - link [ref=f52e343] [cursor=pointer]:
+          - /url: "#"
+      - listitem [ref=f52e344]:
+        - generic [ref=f52e345]: claude
+        - link [ref=f52e347] [cursor=pointer]:
+          - /url: "#"
+      - listitem [ref=f52e348]:
+        - generic [ref=f52e349]: claude-code
+        - link [ref=f52e351] [cursor=pointer]:
+          - /url: "#"
+      - listitem [ref=f52e352]:
+        - generic [ref=f52e353]: openai-codex
+        - link [ref=f52e355] [cursor=pointer]:
+          - /url: "#"
+      - listitem [ref=f52e148]:
+        - generic [ref=f52e149] [cursor=pointer]: "* Built with"
+        - textbox "* Built with" [ref=f52e150]:
+          - /placeholder: ""
+    - textbox "* Built with" [required] [ref=f52e151]:
+      - /placeholder: Languages, frameworks, platforms, cloud services, databases, APIs, etc.
+      - text: typescript,react,vite,web-audio,web-workers,python,numpy,pandas,pyreadstat,vitest,testing-library,jsdom,playwright,pytest,pyside6,node.js,npm,bash,ffmpeg,claude,claude-code,openai-codex
+  - generic [ref=f52e152]:
+    - generic [ref=f52e154]:
+      - generic [ref=f52e155] [cursor=pointer]: "\"Try it out\" links"
+      - paragraph [ref=f52e156]: Add links where people can try your project or see your code.
+    - generic [ref=f52e159]:
+      - generic [ref=f52e161]:
+        - textbox "URL for demo site, app store listing, GitHub repo, etc." [ref=f52e162]: https://anishmanchanda.github.io/hack-frontier-26/
+        - link "␡" [ref=f52e356] [cursor=pointer]:
+          - /url: "#"
+      - generic [ref=f52e358]:
+        - textbox "URL for demo site, app store listing, GitHub repo, etc." [ref=f52e359]: https://github.com/anishmanchanda/hack-frontier-26
+        - link "␡" [ref=f52e360] [cursor=pointer]:
+          - /url: "#"
+      - generic [ref=f52e362]:
+        - textbox "URL for demo site, app store listing, GitHub repo, etc." [ref=f52e363]
+        - link "␡" [ref=f52e364] [cursor=pointer]:
+          - /url: "#"
+    - link "add another link" [active] [ref=f52e166] [cursor=pointer]:
+      - /url: "#"
+  - heading "Project Media" [level=2] [ref=f52e169]
+  - generic [ref=f52e172]:
+    - generic [ref=f52e173] [cursor=pointer]: Image gallery
+    - paragraph [ref=f52e174]: JPG, PNG or GIF format, 5 MB max file size. For best results, use a 3:2 ratio. Up to 15 images.
+    - generic [ref=f52e175]:
+      - generic [ref=f52e176]: Choose files
+      - paragraph [ref=f52e179]: or drag and drop
+    - list
+  - generic [ref=f52e183]:
+    - generic [ref=f52e184] [cursor=pointer]: Video demo link
+    - paragraph [ref=f52e185]:
+      - text: This video will be embedded at the top of your project page. Read more about
+      - link "uploading videos" [ref=f52e186] [cursor=pointer]:
+        - /url: https://help.devpost.com/article/85-uploading-a-demo-video
+      - text: .
+    - textbox "Video demo link" [ref=f52e187]:
+      - /placeholder: YouTube or Vimeo URL
+  - generic [ref=f52e190]:
+    - button "Save & continue" [ref=f52e191] [cursor=pointer]
+    - link "Cancel" [ref=f52e192] [cursor=pointer]:
+      - /url: /submit-to/32093-frontier-26/manage/submissions

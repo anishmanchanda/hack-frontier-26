@@ -36,7 +36,7 @@ Intended impact: help designers notice, before a product ships, that an alert's 
 
 ## Team information and roles
 
-Team name: Unheard. [[NAME]], solo entry: direction, decisions and submission.
+Team name: Unheard. Anish Manchanda, solo entry: direction, decisions and submission.
 
 AI coding agents (Claude, through Claude Code) did most of the building, and helped with the text and any AI-generated media. OpenAI Codex also revised the project.
 
@@ -46,18 +46,18 @@ TypeScript, React, Vite, Web Workers and the browser's Web Audio; Python with Nu
 
 ## SHIP: working demo link or accessible prototype
 
-[[DEMO]]
+https://anishmanchanda.github.io/hack-frontier-26/
 
 Local alternative: `./run.sh`, then http://localhost:8000 (Node.js 22.18+).
 
 ## SHIP: demo video or screenshots
 
-Video: media/demo.mp4, a narrated screen walkthrough of the page. [[VIDEO]]
+Video: media/demo.mp4, a narrated screen walkthrough of the page. https://anishmanchanda.github.io/hack-frontier-26/demo.mp4
 Screenshots: media/result.png, media/listen.png, media/fix.png
 
 ## SHIP: source repository
 
-[[REPO]]
+https://github.com/anishmanchanda/hack-frontier-26
 
 ## SHIP: explanation of technologies used
 
