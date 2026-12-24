@@ -1,0 +1,1412 @@
+[
+ {
+  "reference": {
+   "file": "timer-520.wav",
+   "groups": {
+    "Under 20": {
+     "n": 142,
+     "missed": 1,
+     "share": 0.007042253521126761
+    },
+    "20-39": {
+     "n": 98,
+     "missed": 0,
+     "share": 0
+    },
+    "40-69": {
+     "n": 161,
+     "missed": 2,
+     "share": 0.012422360248447204
+    },
+    "70 and over": {
+     "n": 220,
+     "missed": 32,
+     "share": 0.14545454545454545
+    }
+   }
+  },
+  "id": "timer",
+  "name": "Kitchen timer",
+  "file": "timer.wav",
+  "scene": {
+   "level": 65,
+   "distance": 5,
+   "perDoubling": 4,
+   "doors": 1,
+   "doorLoss": [
+    20,
+    22,
+    23,
+    23,
+    23
+   ],
+   "noise": 35
+  },
+  "groups": {
+   "Under 20": {
+    "n": 142,
+    "missed": 1,
+    "share": 0.007042253521126761
+   },
+   "20-39": {
+    "n": 98,
+    "missed": 3,
+    "share": 0.030612244897959183
+   },
+   "40-69": {
+    "n": 161,
+    "missed": 14,
+    "share": 0.08695652173913043
+   },
+   "70 and over": {
+    "n": 220,
+    "missed": 153,
+    "share": 0.6954545454545454
+   }
+  },
+  "fix": {
+   "name": "560 Hz pure tone",
+   "file": "timer-fix.wav",
+   "improves": true,
+   "swing": {
+    "n": 220,
+    "rows": [
+     {
+      "label": "Loudness at 1 metre",
+      "easy": "70 dBA",
+      "hard": "60 dBA",
+      "now": [
+       137,
+       164
+      ],
+      "fixed": [
+       19,
+       47
+      ]
+     },
+     {
+      "label": "Drop per doubling of distance",
+      "easy": "3 dB",
+      "hard": "6 dB",
+      "now": [
+       153,
+       164
+      ],
+      "fixed": [
+       23,
+       47
+      ]
+     },
+     {
+      "label": "Loss through each door",
+      "easy": "5 dB less",
+      "hard": "5 dB more",
+      "now": [
+       137,
+       164
+      ],
+      "fixed": [
+       19,
+       47
+      ]
+     },
+     {
+      "label": "Doors",
+      "easy": "all open",
+      "hard": "one more closed",
+      "now": [
+       57,
+       220
+      ],
+      "fixed": [
+       4,
+       220
+      ]
+     },
+     {
+      "label": "Background noise",
+      "easy": "25 dBA",
+      "hard": "45 dBA",
+      "now": [
+       153,
+       153
+      ],
+      "fixed": [
+       27,
+       27
+      ]
+     }
+    ],
+    "rooms": 81,
+    "now": [
+     121,
+     220
+    ],
+    "fixed": [
+     12,
+     220
+    ],
+    "better": 76,
+    "worse": 0
+   },
+   "groups": {
+    "Under 20": {
+     "n": 142,
+     "missed": 1,
+     "share": 0.007042253521126761
+    },
+    "20-39": {
+     "n": 98,
+     "missed": 1,
+     "share": 0.01020408163265306
+    },
+    "40-69": {
+     "n": 161,
+     "missed": 0,
+     "share": 0
+    },
+    "70 and over": {
+     "n": 220,
+     "missed": 27,
+     "share": 0.12272727272727273
+    }
+   }
+  },
+  "smallFix": {
+   "name": "2000 Hz square wave",
+   "file": "timer-fix-small.wav",
+   "improves": true,
+   "swing": {
+    "n": 220,
+    "rows": [
+     {
+      "label": "Loudness at 1 metre",
+      "easy": "70 dBA",
+      "hard": "60 dBA",
+      "now": [
+       137,
+       164
+      ],
+      "fixed": [
+       69,
+       119
+      ]
+     },
+     {
+      "label": "Drop per doubling of distance",
+      "easy": "3 dB",
+      "hard": "6 dB",
+      "now": [
+       153,
+       164
+      ],
+      "fixed": [
+       100,
+       119
+      ]
+     },
+     {
+      "label": "Loss through each door",
+      "easy": "5 dB less",
+      "hard": "5 dB more",
+      "now": [
+       137,
+       164
+      ],
+      "fixed": [
+       69,
+       119
+      ]
+     },
+     {
+      "label": "Doors",
+      "easy": "all open",
+      "hard": "one more closed",
+      "now": [
+       57,
+       220
+      ],
+      "fixed": [
+       27,
+       220
+      ]
+     },
+     {
+      "label": "Background noise",
+      "easy": "25 dBA",
+      "hard": "45 dBA",
+      "now": [
+       153,
+       153
+      ],
+      "fixed": [
+       100,
+       100
+      ]
+     }
+    ],
+    "rooms": 81,
+    "now": [
+     121,
+     220
+    ],
+    "fixed": [
+     55,
+     220
+    ],
+    "better": 68,
+    "worse": 0
+   },
+   "groups": {
+    "Under 20": {
+     "n": 142,
+     "missed": 1,
+     "share": 0.007042253521126761
+    },
+    "20-39": {
+     "n": 98,
+     "missed": 0,
+     "share": 0
+    },
+    "40-69": {
+     "n": 161,
+     "missed": 6,
+     "share": 0.037267080745341616
+    },
+    "70 and over": {
+     "n": 220,
+     "missed": 100,
+     "share": 0.45454545454545453
+    }
+   }
+  }
+ },
+ {
+  "reference": {
+   "file": "alarm-520.wav",
+   "groups": {
+    "Under 20": {
+     "n": 142,
+     "missed": 1,
+     "share": 0.007042253521126761
+    },
+    "20-39": {
+     "n": 98,
+     "missed": 0,
+     "share": 0
+    },
+    "40-69": {
+     "n": 161,
+     "missed": 1,
+     "share": 0.006211180124223602
+    },
+    "70 and over": {
+     "n": 220,
+     "missed": 30,
+     "share": 0.13636363636363635
+    }
+   }
+  },
+  "id": "alarm",
+  "name": "Smoke alarm",
+  "file": "alarm.wav",
+  "scene": {
+   "level": 91,
+   "distance": 10,
+   "perDoubling": 4,
+   "doors": 2,
+   "doorLoss": [
+    20,
+    22,
+    23,
+    23,
+    23
+   ],
+   "noise": 35
+  },
+  "groups": {
+   "Under 20": {
+    "n": 142,
+    "missed": 1,
+    "share": 0.007042253521126761
+   },
+   "20-39": {
+    "n": 98,
+    "missed": 0,
+    "share": 0
+   },
+   "40-69": {
+    "n": 161,
+    "missed": 8,
+    "share": 0.049689440993788817
+   },
+   "70 and over": {
+    "n": 220,
+    "missed": 128,
+    "share": 0.5818181818181818
+   }
+  },
+  "fix": {
+   "name": "500 Hz pure tone",
+   "file": "alarm-fix.wav",
+   "improves": true,
+   "swing": {
+    "n": 220,
+    "rows": [
+     {
+      "label": "Loudness at 1 metre",
+      "easy": "96 dBA",
+      "hard": "86 dBA",
+      "now": [
+       106,
+       150
+      ],
+      "fixed": [
+       16,
+       33
+      ]
+     },
+     {
+      "label": "Drop per doubling of distance",
+      "easy": "3 dB",
+      "hard": "6 dB",
+      "now": [
+       120,
+       158
+      ],
+      "fixed": [
+       20,
+       55
+      ]
+     },
+     {
+      "label": "Loss through each door",
+      "easy": "5 dB less",
+      "hard": "5 dB more",
+      "now": [
+       89,
+       163
+      ],
+      "fixed": [
+       9,
+       55
+      ]
+     },
+     {
+      "label": "Doors",
+      "easy": "all open",
+      "hard": "one more closed",
+      "now": [
+       5,
+       220
+      ],
+      "fixed": [
+       0,
+       220
+      ]
+     },
+     {
+      "label": "Background noise",
+      "easy": "25 dBA",
+      "hard": "45 dBA",
+      "now": [
+       128,
+       128
+      ],
+      "fixed": [
+       20,
+       20
+      ]
+     }
+    ],
+    "rooms": 81,
+    "now": [
+     72,
+     220
+    ],
+    "fixed": [
+     7,
+     220
+    ],
+    "better": 73,
+    "worse": 0
+   },
+   "groups": {
+    "Under 20": {
+     "n": 142,
+     "missed": 1,
+     "share": 0.007042253521126761
+    },
+    "20-39": {
+     "n": 98,
+     "missed": 1,
+     "share": 0.01020408163265306
+    },
+    "40-69": {
+     "n": 161,
+     "missed": 0,
+     "share": 0
+    },
+    "70 and over": {
+     "n": 220,
+     "missed": 20,
+     "share": 0.09090909090909091
+    }
+   }
+  },
+  "smallFix": {
+   "name": "2000 Hz square wave",
+   "file": "alarm-fix-small.wav",
+   "improves": true,
+   "swing": {
+    "n": 220,
+    "rows": [
+     {
+      "label": "Loudness at 1 metre",
+      "easy": "96 dBA",
+      "hard": "86 dBA",
+      "now": [
+       106,
+       150
+      ],
+      "fixed": [
+       69,
+       119
+      ]
+     },
+     {
+      "label": "Drop per doubling of distance",
+      "easy": "3 dB",
+      "hard": "6 dB",
+      "now": [
+       120,
+       158
+      ],
+      "fixed": [
+       100,
+       137
+      ]
+     },
+     {
+      "label": "Loss through each door",
+      "easy": "5 dB less",
+      "hard": "5 dB more",
+      "now": [
+       89,
+       163
+      ],
+      "fixed": [
+       55,
+       220
+      ]
+     },
+     {
+      "label": "Doors",
+      "easy": "all open",
+      "hard": "one more closed",
+      "now": [
+       5,
+       220
+      ],
+      "fixed": [
+       6,
+       220
+      ]
+     },
+     {
+      "label": "Background noise",
+      "easy": "25 dBA",
+      "hard": "45 dBA",
+      "now": [
+       128,
+       128
+      ],
+      "fixed": [
+       100,
+       220
+      ]
+     }
+    ],
+    "rooms": 81,
+    "now": [
+     72,
+     220
+    ],
+    "fixed": [
+     44,
+     220
+    ],
+    "better": 56,
+    "worse": 3
+   },
+   "groups": {
+    "Under 20": {
+     "n": 142,
+     "missed": 1,
+     "share": 0.007042253521126761
+    },
+    "20-39": {
+     "n": 98,
+     "missed": 0,
+     "share": 0
+    },
+    "40-69": {
+     "n": 161,
+     "missed": 6,
+     "share": 0.037267080745341616
+    },
+    "70 and over": {
+     "n": 220,
+     "missed": 100,
+     "share": 0.45454545454545453
+    }
+   }
+  }
+ },
+ {
+  "reference": {
+   "file": "pump-520.wav",
+   "groups": {
+    "Under 20": {
+     "n": 142,
+     "missed": 2,
+     "share": 0.014084507042253521
+    },
+    "20-39": {
+     "n": 98,
+     "missed": 2,
+     "share": 0.02040816326530612
+    },
+    "40-69": {
+     "n": 161,
+     "missed": 4,
+     "share": 0.024844720496894408
+    },
+    "70 and over": {
+     "n": 220,
+     "missed": 55,
+     "share": 0.25
+    }
+   }
+  },
+  "id": "pump",
+  "name": "Medical device",
+  "file": "pump.wav",
+  "scene": {
+   "level": 60,
+   "distance": 5,
+   "perDoubling": 4,
+   "doors": 1,
+   "doorLoss": [
+    20,
+    22,
+    23,
+    23,
+    23
+   ],
+   "noise": 35
+  },
+  "groups": {
+   "Under 20": {
+    "n": 142,
+    "missed": 2,
+    "share": 0.014084507042253521
+   },
+   "20-39": {
+    "n": 98,
+    "missed": 0,
+    "share": 0
+   },
+   "40-69": {
+    "n": 161,
+    "missed": 9,
+    "share": 0.055900621118012424
+   },
+   "70 and over": {
+    "n": 220,
+    "missed": 142,
+    "share": 0.6454545454545455
+   }
+  },
+  "fix": {
+   "name": "560 Hz pure tone",
+   "file": "pump-fix.wav",
+   "improves": true,
+   "swing": {
+    "n": 220,
+    "rows": [
+     {
+      "label": "Loudness at 1 metre",
+      "easy": "65 dBA",
+      "hard": "55 dBA",
+      "now": [
+       116,
+       161
+      ],
+      "fixed": [
+       27,
+       73
+      ]
+     },
+     {
+      "label": "Drop per doubling of distance",
+      "easy": "3 dB",
+      "hard": "6 dB",
+      "now": [
+       130,
+       159
+      ],
+      "fixed": [
+       36,
+       73
+      ]
+     },
+     {
+      "label": "Loss through each door",
+      "easy": "5 dB less",
+      "hard": "5 dB more",
+      "now": [
+       116,
+       161
+      ],
+      "fixed": [
+       27,
+       73
+      ]
+     },
+     {
+      "label": "Doors",
+      "easy": "all open",
+      "hard": "one more closed",
+      "now": [
+       51,
+       220
+      ],
+      "fixed": [
+       9,
+       220
+      ]
+     },
+     {
+      "label": "Background noise",
+      "easy": "25 dBA",
+      "hard": "45 dBA",
+      "now": [
+       142,
+       220
+      ],
+      "fixed": [
+       47,
+       47
+      ]
+     }
+    ],
+    "rooms": 81,
+    "now": [
+     91,
+     220
+    ],
+    "fixed": [
+     19,
+     220
+    ],
+    "better": 68,
+    "worse": 0
+   },
+   "groups": {
+    "Under 20": {
+     "n": 142,
+     "missed": 2,
+     "share": 0.014084507042253521
+    },
+    "20-39": {
+     "n": 98,
+     "missed": 1,
+     "share": 0.01020408163265306
+    },
+    "40-69": {
+     "n": 161,
+     "missed": 4,
+     "share": 0.024844720496894408
+    },
+    "70 and over": {
+     "n": 220,
+     "missed": 47,
+     "share": 0.21363636363636362
+    }
+   }
+  },
+  "smallFix": {
+   "name": "2000 Hz pure tone",
+   "file": "pump-fix-small.wav",
+   "improves": true,
+   "swing": {
+    "n": 220,
+    "rows": [
+     {
+      "label": "Loudness at 1 metre",
+      "easy": "65 dBA",
+      "hard": "55 dBA",
+      "now": [
+       116,
+       161
+      ],
+      "fixed": [
+       100,
+       137
+      ]
+     },
+     {
+      "label": "Drop per doubling of distance",
+      "easy": "3 dB",
+      "hard": "6 dB",
+      "now": [
+       130,
+       159
+      ],
+      "fixed": [
+       100,
+       137
+      ]
+     },
+     {
+      "label": "Loss through each door",
+      "easy": "5 dB less",
+      "hard": "5 dB more",
+      "now": [
+       116,
+       161
+      ],
+      "fixed": [
+       100,
+       137
+      ]
+     },
+     {
+      "label": "Doors",
+      "easy": "all open",
+      "hard": "one more closed",
+      "now": [
+       51,
+       220
+      ],
+      "fixed": [
+       34,
+       220
+      ]
+     },
+     {
+      "label": "Background noise",
+      "easy": "25 dBA",
+      "hard": "45 dBA",
+      "now": [
+       142,
+       220
+      ],
+      "fixed": [
+       119,
+       220
+      ]
+     }
+    ],
+    "rooms": 81,
+    "now": [
+     91,
+     220
+    ],
+    "fixed": [
+     55,
+     220
+    ],
+    "better": 56,
+    "worse": 0
+   },
+   "groups": {
+    "Under 20": {
+     "n": 142,
+     "missed": 1,
+     "share": 0.007042253521126761
+    },
+    "20-39": {
+     "n": 98,
+     "missed": 0,
+     "share": 0
+    },
+    "40-69": {
+     "n": 161,
+     "missed": 9,
+     "share": 0.055900621118012424
+    },
+    "70 and over": {
+     "n": 220,
+     "missed": 119,
+     "share": 0.5409090909090909
+    }
+   }
+  }
+ },
+ {
+  "reference": {
+   "file": "washer-520.wav",
+   "groups": {
+    "Under 20": {
+     "n": 142,
+     "missed": 2,
+     "share": 0.014084507042253521
+    },
+    "20-39": {
+     "n": 98,
+     "missed": 2,
+     "share": 0.02040816326530612
+    },
+    "40-69": {
+     "n": 161,
+     "missed": 4,
+     "share": 0.024844720496894408
+    },
+    "70 and over": {
+     "n": 220,
+     "missed": 55,
+     "share": 0.25
+    }
+   }
+  },
+  "id": "washer",
+  "name": "Washing machine",
+  "file": "washer.wav",
+  "scene": {
+   "level": 60,
+   "distance": 5,
+   "perDoubling": 4,
+   "doors": 1,
+   "doorLoss": [
+    20,
+    22,
+    23,
+    23,
+    23
+   ],
+   "noise": 35
+  },
+  "groups": {
+   "Under 20": {
+    "n": 142,
+    "missed": 1,
+    "share": 0.007042253521126761
+   },
+   "20-39": {
+    "n": 98,
+    "missed": 0,
+    "share": 0
+   },
+   "40-69": {
+    "n": 161,
+    "missed": 10,
+    "share": 0.062111801242236024
+   },
+   "70 and over": {
+    "n": 220,
+    "missed": 130,
+    "share": 0.5909090909090909
+   }
+  },
+  "fix": {
+   "name": "560 Hz pure tone",
+   "file": "washer-fix.wav",
+   "improves": true,
+   "swing": {
+    "n": 220,
+    "rows": [
+     {
+      "label": "Loudness at 1 metre",
+      "easy": "65 dBA",
+      "hard": "55 dBA",
+      "now": [
+       109,
+       220
+      ],
+      "fixed": [
+       27,
+       73
+      ]
+     },
+     {
+      "label": "Drop per doubling of distance",
+      "easy": "3 dB",
+      "hard": "6 dB",
+      "now": [
+       109,
+       220
+      ],
+      "fixed": [
+       36,
+       73
+      ]
+     },
+     {
+      "label": "Loss through each door",
+      "easy": "5 dB less",
+      "hard": "5 dB more",
+      "now": [
+       109,
+       220
+      ],
+      "fixed": [
+       27,
+       73
+      ]
+     },
+     {
+      "label": "Doors",
+      "easy": "all open",
+      "hard": "one more closed",
+      "now": [
+       40,
+       220
+      ],
+      "fixed": [
+       9,
+       220
+      ]
+     },
+     {
+      "label": "Background noise",
+      "easy": "25 dBA",
+      "hard": "45 dBA",
+      "now": [
+       130,
+       220
+      ],
+      "fixed": [
+       47,
+       47
+      ]
+     }
+    ],
+    "rooms": 81,
+    "now": [
+     64,
+     220
+    ],
+    "fixed": [
+     19,
+     220
+    ],
+    "better": 68,
+    "worse": 0
+   },
+   "groups": {
+    "Under 20": {
+     "n": 142,
+     "missed": 2,
+     "share": 0.014084507042253521
+    },
+    "20-39": {
+     "n": 98,
+     "missed": 1,
+     "share": 0.01020408163265306
+    },
+    "40-69": {
+     "n": 161,
+     "missed": 4,
+     "share": 0.024844720496894408
+    },
+    "70 and over": {
+     "n": 220,
+     "missed": 47,
+     "share": 0.21363636363636362
+    }
+   }
+  },
+  "smallFix": {
+   "name": "2000 Hz pure tone",
+   "file": "washer-fix-small.wav",
+   "improves": true,
+   "swing": {
+    "n": 220,
+    "rows": [
+     {
+      "label": "Loudness at 1 metre",
+      "easy": "65 dBA",
+      "hard": "55 dBA",
+      "now": [
+       109,
+       220
+      ],
+      "fixed": [
+       100,
+       137
+      ]
+     },
+     {
+      "label": "Drop per doubling of distance",
+      "easy": "3 dB",
+      "hard": "6 dB",
+      "now": [
+       109,
+       220
+      ],
+      "fixed": [
+       100,
+       137
+      ]
+     },
+     {
+      "label": "Loss through each door",
+      "easy": "5 dB less",
+      "hard": "5 dB more",
+      "now": [
+       109,
+       220
+      ],
+      "fixed": [
+       100,
+       137
+      ]
+     },
+     {
+      "label": "Doors",
+      "easy": "all open",
+      "hard": "one more closed",
+      "now": [
+       40,
+       220
+      ],
+      "fixed": [
+       34,
+       220
+      ]
+     },
+     {
+      "label": "Background noise",
+      "easy": "25 dBA",
+      "hard": "45 dBA",
+      "now": [
+       130,
+       220
+      ],
+      "fixed": [
+       119,
+       220
+      ]
+     }
+    ],
+    "rooms": 81,
+    "now": [
+     64,
+     220
+    ],
+    "fixed": [
+     55,
+     220
+    ],
+    "better": 45,
+    "worse": 11
+   },
+   "groups": {
+    "Under 20": {
+     "n": 142,
+     "missed": 1,
+     "share": 0.007042253521126761
+    },
+    "20-39": {
+     "n": 98,
+     "missed": 0,
+     "share": 0
+    },
+    "40-69": {
+     "n": 161,
+     "missed": 9,
+     "share": 0.055900621118012424
+    },
+    "70 and over": {
+     "n": 220,
+     "missed": 119,
+     "share": 0.5409090909090909
+    }
+   }
+  }
+ },
+ {
+  "reference": {
+   "file": "square-520.wav",
+   "groups": {
+    "Under 20": {
+     "n": 142,
+     "missed": 1,
+     "share": 0.007042253521126761
+    },
+    "20-39": {
+     "n": 98,
+     "missed": 0,
+     "share": 0
+    },
+    "40-69": {
+     "n": 161,
+     "missed": 1,
+     "share": 0.006211180124223602
+    },
+    "70 and over": {
+     "n": 220,
+     "missed": 30,
+     "share": 0.13636363636363635
+    }
+   }
+  },
+  "id": "square",
+  "name": "Low square wave",
+  "file": "square.wav",
+  "scene": {
+   "level": 91,
+   "distance": 10,
+   "perDoubling": 4,
+   "doors": 2,
+   "doorLoss": [
+    20,
+    22,
+    23,
+    23,
+    23
+   ],
+   "noise": 35
+  },
+  "groups": {
+   "Under 20": {
+    "n": 142,
+    "missed": 1,
+    "share": 0.007042253521126761
+   },
+   "20-39": {
+    "n": 98,
+    "missed": 0,
+    "share": 0
+   },
+   "40-69": {
+    "n": 161,
+    "missed": 1,
+    "share": 0.006211180124223602
+   },
+   "70 and over": {
+    "n": 220,
+    "missed": 30,
+    "share": 0.13636363636363635
+   }
+  },
+  "fix": {
+   "name": "500 Hz pure tone",
+   "file": "square-fix.wav",
+   "improves": true,
+   "swing": {
+    "n": 220,
+    "rows": [
+     {
+      "label": "Loudness at 1 metre",
+      "easy": "96 dBA",
+      "hard": "86 dBA",
+      "now": [
+       20,
+       48
+      ],
+      "fixed": [
+       16,
+       33
+      ]
+     },
+     {
+      "label": "Drop per doubling of distance",
+      "easy": "3 dB",
+      "hard": "6 dB",
+      "now": [
+       20,
+       55
+      ],
+      "fixed": [
+       20,
+       55
+      ]
+     },
+     {
+      "label": "Loss through each door",
+      "easy": "5 dB less",
+      "hard": "5 dB more",
+      "now": [
+       15,
+       74
+      ],
+      "fixed": [
+       9,
+       55
+      ]
+     },
+     {
+      "label": "Doors",
+      "easy": "all open",
+      "hard": "one more closed",
+      "now": [
+       0,
+       220
+      ],
+      "fixed": [
+       0,
+       220
+      ]
+     },
+     {
+      "label": "Background noise",
+      "easy": "25 dBA",
+      "hard": "45 dBA",
+      "now": [
+       29,
+       30
+      ],
+      "fixed": [
+       20,
+       20
+      ]
+     }
+    ],
+    "rooms": 81,
+    "now": [
+     6,
+     220
+    ],
+    "fixed": [
+     7,
+     220
+    ],
+    "better": 25,
+    "worse": 19
+   },
+   "groups": {
+    "Under 20": {
+     "n": 142,
+     "missed": 1,
+     "share": 0.007042253521126761
+    },
+    "20-39": {
+     "n": 98,
+     "missed": 1,
+     "share": 0.01020408163265306
+    },
+    "40-69": {
+     "n": 161,
+     "missed": 0,
+     "share": 0
+    },
+    "70 and over": {
+     "n": 220,
+     "missed": 20,
+     "share": 0.09090909090909091
+    }
+   }
+  },
+  "smallFix": {
+   "name": "2000 Hz square wave",
+   "file": "square-fix-small.wav",
+   "improves": false,
+   "swing": {
+    "n": 220,
+    "rows": [
+     {
+      "label": "Loudness at 1 metre",
+      "easy": "96 dBA",
+      "hard": "86 dBA",
+      "now": [
+       20,
+       48
+      ],
+      "fixed": [
+       69,
+       119
+      ]
+     },
+     {
+      "label": "Drop per doubling of distance",
+      "easy": "3 dB",
+      "hard": "6 dB",
+      "now": [
+       20,
+       55
+      ],
+      "fixed": [
+       100,
+       137
+      ]
+     },
+     {
+      "label": "Loss through each door",
+      "easy": "5 dB less",
+      "hard": "5 dB more",
+      "now": [
+       15,
+       74
+      ],
+      "fixed": [
+       55,
+       220
+      ]
+     },
+     {
+      "label": "Doors",
+      "easy": "all open",
+      "hard": "one more closed",
+      "now": [
+       0,
+       220
+      ],
+      "fixed": [
+       6,
+       220
+      ]
+     },
+     {
+      "label": "Background noise",
+      "easy": "25 dBA",
+      "hard": "45 dBA",
+      "now": [
+       29,
+       30
+      ],
+      "fixed": [
+       100,
+       220
+      ]
+     }
+    ],
+    "rooms": 81,
+    "now": [
+     6,
+     220
+    ],
+    "fixed": [
+     44,
+     220
+    ],
+    "better": 0,
+    "worse": 73
+   },
+   "groups": {
+    "Under 20": {
+     "n": 142,
+     "missed": 1,
+     "share": 0.007042253521126761
+    },
+    "20-39": {
+     "n": 98,
+     "missed": 0,
+     "share": 0
+    },
+    "40-69": {
+     "n": 161,
+     "missed": 6,
+     "share": 0.037267080745341616
+    },
+    "70 and over": {
+     "n": 220,
+     "missed": 100,
+     "share": 0.45454545454545453
+    }
+   }
+  }
+ }
+]

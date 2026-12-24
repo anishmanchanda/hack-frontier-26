@@ -1,0 +1,125 @@
+{
+ "hz": [
+  500.0,
+  1000.0,
+  2000.0,
+  4000.0,
+  8000.0
+ ],
+ "model": [
+  29.3,
+  31.3,
+  32.3,
+  32.3,
+  32.3
+ ],
+ "calculated": [
+  30.5,
+  32.3,
+  32.8,
+  33.0,
+  33.0
+ ],
+ "low": [
+  25.0,
+  26.3,
+  26.8,
+  26.9,
+  26.9
+ ],
+ "high": [
+  38.7,
+  40.4,
+  41.0,
+  41.2,
+  41.2
+ ],
+ "rooms": 81,
+ "doorModel": [
+  20,
+  22,
+  23,
+  23,
+  23
+ ],
+ "doorCalculated": [
+  20.4,
+  22.2,
+  22.8,
+  23.0,
+  23.0
+ ],
+ "fixedModel": 27,
+ "n": 220,
+ "missedModel": 153,
+ "missedCalculated": 153,
+ "missedRange": [
+  137,
+  176
+ ],
+ "fixedCalculated": 31,
+ "fixedRange": [
+  20,
+  73
+ ],
+ "hearingLoss": {
+  "n": 220,
+  "over25": 126,
+  "share": 0.5727272727272728
+ },
+ "variants": [
+  {
+   "label": "As used in the app",
+   "timer": 153,
+   "reference": 32,
+   "fix": 27
+  },
+  {
+   "label": "Every threshold 5 dB better",
+   "timer": 137,
+   "reference": 20,
+   "fix": 19
+  },
+  {
+   "label": "Every threshold 5 dB worse",
+   "timer": 164,
+   "reference": 53,
+   "fix": 47
+  },
+  {
+   "label": "Every threshold 10 dB worse",
+   "timer": 176,
+   "reference": 81,
+   "fix": 73
+  },
+  {
+   "label": "No masking by background noise",
+   "timer": 153,
+   "reference": 31,
+   "fix": 27
+  },
+  {
+   "label": "Tone heard 4 dB below the noise",
+   "timer": 153,
+   "reference": 31,
+   "fix": 27
+  },
+  {
+   "label": "Tone must exceed the noise by 5 dB",
+   "timer": 153,
+   "reference": 33,
+   "fix": 27
+  },
+  {
+   "label": "Tone must exceed the noise by 10 dB",
+   "timer": 153,
+   "reference": 33,
+   "fix": 27
+  }
+ ],
+ "knownAge": {
+  "n": 37,
+  "missed": 29,
+  "fixed": 4
+ }
+}
